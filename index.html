@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- BUILD v2026-12-30.3 : FULL file + alerts grouping/filter/sort + mandatory fields + nationality list + casual-no-code + 2-line pdf header + single signature all pages + Iqama/National ID copy upload (JPG/PNG, resized in browser, no Firebase Storage) + per-employee "ID copy required" switch + ID Expiry Date required -->
+<!-- BUILD v2026-12-31.6 : FULL file + alerts grouping/filter/sort + employment-group filter on Alerts (All / On-Roll / Casual) + mandatory fields + nationality list + casual-no-code + 2-line pdf header + single signature all pages + Iqama/National ID copy upload (JPG/PNG, resized in browser, no Firebase Storage) + per-employee "ID copy required" switch + ID Expiry Date required + admin-editable check-in / check-out checklists (per room, applies to signed forms, update note) + custom inventory spreadsheet view (items per room type from the saved Single/Sharing checklist, editable quantity per room per item, header filters, pinned totals row, Excel download, per-occupant coverage on personal items in sharing rooms) + admin menu customise (hide/unhide the top tabs and the two upload steps, saved in the browser only, Show all to restore) -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -79,6 +79,34 @@ if (el) el.innerHTML = '<div style="margin:16px;padding:20px;max-width:640px;tex
 .block-tab { cursor: pointer; padding: 8px 16px; border-radius: 6px; font-weight: 500; }
 .block-tab.active { background: #2563eb; color: white; }
 .block-tab:not(.active) { background: #f3f4f6; color: #374151; }
+/* ===== Custom inventory view (v2026-12-31.3) ===== */
+.civ-wrap { overflow: auto; max-height: 68vh; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; -webkit-overflow-scrolling: touch; }
+.civ-table { border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.civ-table th, .civ-table td { border-bottom: 1px solid #e5e7eb; border-right: 1px solid #f1f5f9; white-space: nowrap; }
+.civ-th { position: sticky; top: 0; z-index: 3; background: #f1f5f9; color: #374151; font-weight: 600; text-align: left; padding: 6px 8px; cursor: pointer; user-select: none; font-size: 11px; text-transform: uppercase; letter-spacing: .02em; }
+.civ-th:hover { background: #e2e8f0; }
+.civ-th.active { background: #dbeafe; color: #1d4ed8; }
+.civ-caret { color: #94a3b8; font-size: 9px; margin-left: 3px; }
+.civ-on { display: block; font-size: 10px; font-weight: 700; color: #1d4ed8; text-transform: none; letter-spacing: 0; }
+.civ-td { padding: 4px 8px; color: #111827; background: #fff; }
+.civ-num { padding: 0; background: #fff; }
+.civ-cell { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 0 4px; }
+.civ-num input { width: 100%; min-width: 0; height: 34px; border: 0; background: transparent; text-align: center; font-size: 13px; color: #111827; outline: none; -moz-appearance: textfield; }
+.civ-cov { font-size: 9px; line-height: 1; color: #64748b; white-space: nowrap; }
+.civ-cov.short { color: #dc2626; font-weight: 700; }
+.civ-cov.unset { color: #cbd5e1; }
+.civ-num input::-webkit-outer-spin-button, .civ-num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.civ-num input:focus { background: #eff6ff; box-shadow: inset 0 0 0 2px #3b82f6; }
+.civ-num.unset { background: #f8fafc; }
+.civ-num.unset input::placeholder { color: #cbd5e1; }
+.civ-num.zero input { color: #b45309; font-weight: 600; }
+.civ-num.na { background: #fef2f2; }
+.civ-num.na input { color: #b91c1c; }
+.civ-num.saved { animation: civSaved .9s ease-out; }
+.civ-na { padding: 4px 8px; text-align: center; color: #cbd5e1; background: #f8fafc; font-size: 11px; letter-spacing: .02em; }
+@keyframes civSaved { from { background: #bbf7d0; } to { background: #fff; } }
+.civ-foot td { border-top: 2px solid #cbd5e1; }
+.civ-edge { box-shadow: 7px 0 7px -7px rgba(15,23,42,.45); }
 .chip { border: 1px solid #334155; padding: 6px 14px; border-radius: 4px; font-size: 12px; font-weight: 600; letter-spacing: .5px; background: #fff; cursor: pointer; }
 .chip.active { background: #2563eb; border-color: #2563eb; color: #fff; }
 .room-occupied { background: #fee2e2; border-color: #ef4444; }
@@ -98,6 +126,14 @@ input:checked + .slider:before { transform: translateX(20px); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .rules-text { white-space: pre-wrap; font-size: 0.875rem; }
 .pdf-page { width: 100%; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; margin-bottom: 10px; display: block; }
+/* ===== Admin menu customise (v2026-12-31.6) ===== */
+.cun-row { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid #f1f5f9; font-size: 13px; color: #111827; cursor: pointer; }
+.cun-row:last-of-type { border-bottom: 0; }
+.cun-row input { width: 16px; height: 16px; accent-color: #2563eb; flex: none; }
+.cun-row:hover { background: #f8fafc; }
+.cun-sec { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #64748b; margin: 12px 0 2px; }
+#tab-customise { color: #9ca3af; }
+#tab-customise:hover { color: #2563eb; }
 </style>
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans">
@@ -616,6 +652,25 @@ I have read and agree to abide by all accommodation rules.
 </div>
 </main>
 </div>
+<!-- ADMIN MENU CUSTOMISE (v2026-12-31.6) -->
+<div id="cun-modal" class="modal" onclick="if(event.target===this)cunClose()">
+<div class="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[85vh] overflow-y-auto">
+<div class="flex items-start justify-between px-5 py-4 border-b">
+<div>
+<h3 class="font-bold text-base">⚙ Customise menu</h3>
+<p class="text-xs text-gray-500">Untick what you do not use. Nothing is deleted, and this same list brings it back.</p>
+</div>
+<button onclick="cunClose()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none px-2">&times;</button>
+</div>
+<div id="cun-body" class="px-5 py-2"></div>
+<p id="cun-note" class="px-5 text-xs text-gray-500"></p>
+<div class="px-5 py-3 mt-2 border-t flex items-center gap-2 flex-wrap">
+<button onclick="cunShowAll()" class="px-3 py-2 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200">↺ Show all</button>
+<button onclick="cunClose()" class="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 ml-auto">Done</button>
+</div>
+<p class="px-5 pb-4 text-[11px] text-gray-400">This is saved in this browser only. It writes nothing to the database, so on another phone or computer the menu stays as it is until you set it there too.</p>
+</div>
+</div>
 <!-- ================= ADMIN DASHBOARD ================= -->
 <div id="admin-dashboard" class="hidden min-h-screen bg-gray-100">
 <nav class="bg-white shadow-sm border-b">
@@ -648,12 +703,13 @@ I have read and agree to abide by all accommodation rules.
 <button onclick="showAdminSection('reports')" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-500" id="tab-reports">📊 Reports</button>
 <button onclick="showAdminSection('backup')" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-500" id="tab-backup">💾 Backup</button>
 <button onclick="showAdminSection('branding')" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-500" id="tab-branding">🎨 Branding</button>
+<button onclick="cunOpen()" class="px-4 py-3 text-xs font-medium whitespace-nowrap ml-auto" id="tab-customise" title="Choose which tabs and upload steps you see">⚙ Customise</button>
 </div>
 <div class="p-6">
 <!-- UPLOAD -->
 <div id="admin-upload" class="fade-in">
 <h3 class="text-lg font-bold mb-4">📤 Initial Data Upload</h3>
-<div class="bg-blue-50 p-5 rounded-lg border border-blue-200 mb-6">
+<div id="up-step1" class="bg-blue-50 p-5 rounded-lg border border-blue-200 mb-6">
 <h4 class="font-bold text-blue-900 mb-2">Step 1: Upload Room Structure</h4>
 <p class="text-sm text-blue-800 mb-1">CSV: <code class="bg-white px-2 py-0.5 rounded">BlockNo, CabinNo, RoomNo, RoomType, Beds</code></p>
 <p class="text-xs text-blue-700 mb-3">ℹ RoomNo = room label inside the cabin (A, B…). System auto-creates unique ID like <strong>K-17-A</strong>.</p>
@@ -664,7 +720,7 @@ I have read and agree to abide by all accommodation rules.
 </div>
 <div id="room-upload-status" class="mt-3 text-sm"></div>
 </div>
-<div class="bg-green-50 p-5 rounded-lg border border-green-200 mb-6">
+<div id="up-step2" class="bg-green-50 p-5 rounded-lg border border-green-200 mb-6">
 <h4 class="font-bold text-green-900 mb-2">Step 2: Upload Employee List</h4>
 <p class="text-sm text-green-800 mb-1">CSV: <code class="bg-white px-2 py-0.5 rounded">Name, Designation, Department, RoomNo [, EmploymentType]</code></p>
 <p class="text-xs text-green-700 mb-3">ℹ RoomNo = full room ID (e.g. <strong>K-17-A</strong>). Optional 5th column: <strong>Onroll</strong> or <strong>Casual</strong>.</p>
@@ -675,6 +731,12 @@ I have read and agree to abide by all accommodation rules.
 <button onclick="generateMissingCodes()" class="px-4 py-2 bg-purple-600 text-white rounded text-sm hover:bg-purple-700">🔑 Activation Codes (pending)</button>
 </div>
 <div id="emp-upload-status" class="mt-3 text-sm"></div>
+</div>
+<div id="up-extras" class="hidden bg-gray-50 p-4 rounded-lg border border-dashed border-gray-300 mb-6">
+<p class="text-xs text-gray-600">Some upload steps are hidden. Nothing is deleted - <button onclick="cunOpen()" class="text-blue-600 hover:underline">Customise</button> shows them again.</p>
+<div id="up-extras-btn" class="hidden mt-2">
+<button onclick="generateMissingCodes()" class="px-4 py-2 bg-purple-600 text-white rounded text-sm hover:bg-purple-700">🔑 Activation Codes (pending)</button>
+</div>
 </div>
 <div class="bg-gray-50 p-5 rounded-lg border">
 <h4 class="font-bold mb-3">📋 Uploaded Data Preview</h4>
@@ -741,6 +803,7 @@ I have read and agree to abide by all accommodation rules.
 <div class="flex border-b mb-4 overflow-x-auto">
 <button onclick="showInvTab('manage')" id="invtab-manage" class="px-4 py-2 text-sm font-medium whitespace-nowrap tab-active">📦 Inventory Management (bulk assign)</button>
 <button onclick="showInvTab('records')" id="invtab-records" class="px-4 py-2 text-sm font-medium whitespace-nowrap text-gray-500">🗂 Record Keeping (view / edit per room + reports)</button>
+<button onclick="showInvTab('custom')" id="invtab-custom" class="px-4 py-2 text-sm font-medium whitespace-nowrap text-gray-500">📊 Custom View (editable sheet + totals)</button>
 </div>
 <!-- TAB 1: MANAGEMENT -->
 <div id="inv-manage" class="fade-in">
@@ -807,6 +870,32 @@ I have read and agree to abide by all accommodation rules.
 <table class="w-full text-sm text-left">
 <thead class="bg-gray-50 text-xs uppercase text-gray-600"><tr><th class="p-2">Room</th><th class="p-2">Block</th><th class="p-2">Cabin</th><th class="p-2">Type</th><th class="p-2">Occupants</th><th class="p-2">Items</th><th class="p-2">Action</th></tr></thead>
 <tbody id="rec-room-body"><tr><td colspan="7" class="p-4 text-center text-gray-500 italic">No rooms</td></tr></tbody>
+</table>
+</div>
+</div>
+<!-- TAB 3: CUSTOM VIEW (editable spreadsheet: quantity per item per room, header filters, pinned totals, Excel) -->
+<div id="inv-custom" class="hidden fade-in">
+<div class="bg-white p-3 rounded-lg border mb-3">
+<div class="flex flex-wrap gap-2 items-center justify-between">
+<div class="flex items-center gap-2 flex-wrap">
+<h4 class="font-semibold text-sm">📊 Custom Inventory View</h4>
+<span id="civ-count" class="text-xs text-gray-500"></span>
+</div>
+<div class="flex gap-2 flex-wrap">
+<button onclick="renderCustomInvView()" class="px-3 py-1.5 bg-gray-200 text-gray-700 rounded text-xs hover:bg-gray-300">🔄 Refresh</button>
+<button onclick="downloadCustomInvXlsx()" class="px-3 py-1.5 bg-green-600 text-white rounded text-xs hover:bg-green-700">⬇ Download Excel</button>
+</div>
+</div>
+<div id="civ-filters" class="flex flex-wrap gap-2 items-center mt-2"></div>
+<div id="civ-filter-panel" class="hidden mt-2 p-2 border rounded bg-blue-50"></div>
+<p id="civ-source" class="text-[11px] text-gray-500 mt-1"></p>
+<p class="text-[11px] text-gray-500 mt-2">Tap a column heading to filter — filters combine. Type a number in an item cell: 0 means none, empty means not recorded. The totals for the rooms in view are pinned at the bottom.</p>
+</div>
+<div class="civ-wrap">
+<table class="civ-table">
+<thead id="civ-head"></thead>
+<tbody id="civ-body"></tbody>
+<tfoot id="civ-foot" class="civ-foot"></tfoot>
 </table>
 </div>
 </div>
@@ -904,6 +993,10 @@ I have read and agree to abide by all accommodation rules.
 <select id="alert-sort" onchange="renderAlerts()" class="px-3 py-2 border rounded text-sm"><option value="level">Severity (default)</option><option value="who">Employee name (A→Z)</option><option value="expiry">Expiry date (soonest first)</option><option value="room">Room number</option></select>
 <button onclick="renderAlerts()" class="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">🔄 Refresh</button>
 <button onclick="downloadAlertsExcel()" class="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700">⬇ Download Excel Report</button>
+</div>
+<div class="mb-2">
+<span class="text-xs font-semibold text-gray-600 uppercase">Group — click to view:</span>
+<div id="alert-group-chips" class="flex flex-wrap gap-2 mt-1"></div>
 </div>
 <div class="mb-2">
 <span class="text-xs font-semibold text-gray-600 uppercase">Groups by level — click to view:</span>
@@ -1132,19 +1225,26 @@ Linked login UID: <code id="edit-uid-info" class="text-gray-800"></code><br>
 <div id="invroom-edit-modal" class="modal">
 <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
 <div class="p-6 border-b flex justify-between items-center sticky top-0 bg-white">
-<h3 class="text-xl font-bold">Room Inventory — <span id="rec-room-label" class="text-blue-700"></span></h3>
+<h3 class="text-xl font-bold">Room Checklist — <span id="rec-room-label" class="text-blue-700"></span></h3>
 <button onclick="document.getElementById('invroom-edit-modal').classList.remove('show')" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
 </div>
 <div class="p-6">
+<div class="flex gap-2 mb-3 flex-wrap">
+<button onclick="setChecklistTab('checkin')" id="cktab-checkin" class="px-4 py-2 text-sm font-medium tab-active">Check-In Checklist</button>
+<button onclick="setChecklistTab('checkout')" id="cktab-checkout" class="px-4 py-2 text-sm font-medium text-gray-500">Check-Out Checklist</button>
+</div>
+<p class="text-xs text-gray-500 mb-3" id="ck-tab-hint"></p>
 <div class="overflow-x-auto"><table class="w-full text-sm border">
 <thead class="bg-gray-100"><tr><th class="p-2 border w-12">#</th><th class="p-2 border text-left">Item Name</th><th class="p-2 border w-24">Qty</th><th class="p-2 border w-28">Available</th><th class="p-2 border text-left">Remarks</th><th class="p-2 border w-16"></th></tr></thead>
 <tbody id="rec-edit-body"></tbody>
 </table></div>
 <div class="flex gap-2 mt-3 flex-wrap">
-<button onclick="recAddRow()" class="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700">+ Add Row</button>
-<button onclick="saveRecRoom()" class="px-5 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">💾 Save Inventory</button>
+<button onclick="recAddRow()" class="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700">+ Add Item</button>
+<button onclick="copyCheckinToCheckout()" id="ck-copy-btn" class="hidden px-4 py-2 bg-gray-200 text-gray-700 rounded text-sm hover:bg-gray-300">Copy Check-In List</button>
+<button onclick="saveRecRoom()" class="px-5 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">Save Checklist</button>
 <button onclick="document.getElementById('invroom-edit-modal').classList.remove('show')" class="px-4 py-2 bg-gray-200 text-gray-700 rounded text-sm hover:bg-gray-300">Cancel</button>
 </div>
+<p class="text-xs text-gray-500 mt-2" id="ck-last-updated"></p>
 </div>
 </div>
 </div>
@@ -1236,6 +1336,10 @@ let checkoutsData = [];
 let myCheckIn = null;
 let myCheckOut = null;
 let checkoutFreezeItems = [];
+let checkoutOutItems = [];
+let checklistEditTab = 'checkin';
+let recCheckoutList = [];
+let checklistEditorReturnRoom = null;
 let editingCheckInId = null;
 let formsTab = 'onroll';
 let invTab = 'manage';
@@ -1268,6 +1372,7 @@ let lastReportRows = [];
 let alertDismissals = [];
 let alertFilterLevel = '';
 let alertFilterType = '';
+let alertGroup = '';
 let layoutFilters = { single:false, sharing:false, occupied:false, vacant:false, male:false, female:false, onroll:false, casual:false };
 const amenitiesList = ["Single Bed", "Mattress", "Pillow", "Blanket", "Wardrobe", "Study Table", "Chair", "AC", "Fan", "Light", "Mirror", "Curtains"];
 const departmentList = ["IT","Front Office","Kitchen","F&B Service","Spa","Stewarding","Finance","Engineering","Landscaping","Security","Sales and Marketing","Human Resources","Housekeeping & Laundry","Executive Office","Reservations","Purchasing","Sustainability","Pest Control"];
@@ -1458,8 +1563,18 @@ doc.setFont(undefined, 'normal'); doc.setFontSize(8);
 const disc = doc.splitTextToSize('Check list — I hereby agree that I have taken charge of the following items in working and fit condition as per inventory placed in my room no. ' + roomNo + '. I hereby agree to pay charges as deemed appropriate by the resort for any unfair wear & tear, breakage or loss of these items. I also take personal responsibility to hand over full inventory back to the hotel as per the list of items mentioned below in event of my leaving the job or accommodation at the ' + (brandSettings.title || 'Host Accommodation') + ' Host accommodation.', 180);
 doc.text(disc, 14, 20);
 const discEnd = 20 + disc.length * 3.6 + 2;
-doc.autoTable({ startY: discEnd, theme: 'grid', styles: { fontSize: 8 }, head: [['#', 'Amenity', 'Present', 'Remarks']],
-body: (ci.checklist || []).map((it, i) => [i + 1, it.name, it.present ? 'Yes' : 'No', it.remarks || '']) });
+const pdfMerged = mergeChecklistWithSigned(roomCheckinListItems(roomObj), ci.checklist);
+const pdfNote = checklistUpdateNote(roomObj && roomObj.checkinListUpdatedAt, ci.timestamp, pdfMerged.removed, true, pdfMerged.items.some(it => it.recorded === false));
+let pdfTableY = discEnd;
+if (pdfNote) {
+doc.setFontSize(7); doc.setTextColor(146, 64, 14);
+const noteLines = doc.splitTextToSize(pdfNote, 180);
+doc.text(noteLines, 14, pdfTableY);
+doc.setTextColor(0, 0, 0);
+pdfTableY += noteLines.length * 2.9 + 1.5;
+}
+doc.autoTable({ startY: pdfTableY, theme: 'grid', styles: { fontSize: 8 }, head: [['#', 'Amenity', 'Present', 'Remarks']],
+body: pdfMerged.items.map((it, i) => [i + 1, it.name, it.recorded === false ? '-' : (it.present ? 'Yes' : 'No'), it.remarks || '']) });
 addSigBlock(doc, sig, ci.typedSignature, 262);
 // PAGE 3+ — ACCOMMODATION RULES exactly as the uploaded PDF (image pages), signature at bottom of each
 const rulesSrc = await resolveRulesSource();
@@ -1527,13 +1642,33 @@ doc.autoTable({ startY: 30, theme: 'grid', styles: { fontSize: 9 }, body: [
 ], columnStyles: { 0: { fontStyle: 'bold', cellWidth: 45 } } });
 let yy = doc.lastAutoTable.finalY + 8;
 doc.setFontSize(11); doc.setFont(undefined, 'bold'); doc.text('CHECK-IN CHECKLIST (as submitted at check-in)', 14, yy); doc.setFont(undefined, 'normal');
-const cinList = co.checkinChecklist || (ci && ci.checklist) || [];
+const coRoomObj = roomsData.find(r => r.number === (co.roomNo || (ci && ci.roomNo) || ''));
+const pdfInMerged = mergeChecklistWithSigned(roomCheckinListItems(coRoomObj), co.checkinChecklist || (ci && ci.checklist) || []);
+const pdfOutMerged = mergeChecklistWithSigned(roomCheckoutListItems(coRoomObj), co.checkoutChecklist || []);
+const pdfNoteIn = checklistUpdateNote(coRoomObj && coRoomObj.checkinListUpdatedAt, (ci && ci.timestamp) || co.checkinDate, pdfInMerged.removed, true, pdfInMerged.items.some(it => it.recorded === false));
+const pdfNoteOut = checklistUpdateNote(coRoomObj && coRoomObj.checkoutListUpdatedAt, co.timestamp, pdfOutMerged.removed, true, pdfOutMerged.items.some(it => it.recorded === false));
+if (pdfNoteIn) {
+doc.setFontSize(7); doc.setTextColor(146, 64, 14);
+const noteLinesIn = doc.splitTextToSize(pdfNoteIn, 180);
+yy += 5; doc.text(noteLinesIn, 14, yy);
+doc.setTextColor(0, 0, 0); doc.setFontSize(11);
+yy += (noteLinesIn.length - 1) * 2.9;
+}
 doc.autoTable({ startY: yy + 3, theme: 'grid', styles: { fontSize: 8 }, head: [['#', 'Amenity', 'Present', 'Remarks']],
-body: cinList.map((it, i) => [i + 1, it.name, it.present ? 'Yes' : 'No', it.remarks || '']) });
+body: pdfInMerged.items.map((it, i) => [i + 1, it.name, it.recorded === false ? '-' : (it.present ? 'Yes' : 'No'), it.remarks || '']) });
 yy = doc.lastAutoTable.finalY + 8;
 doc.setFontSize(11); doc.setFont(undefined, 'bold'); doc.text('CHECK-OUT CHECKLIST (condition at check-out)', 14, yy); doc.setFont(undefined, 'normal');
+if (pdfNoteOut) {
+doc.setFontSize(7); doc.setTextColor(146, 64, 14);
+const noteLinesOut = doc.splitTextToSize(pdfNoteOut, 180);
+yy += 5; doc.text(noteLinesOut, 14, yy);
+doc.setTextColor(0, 0, 0); doc.setFontSize(11);
+yy += (noteLinesOut.length - 1) * 2.9;
+}
+const pdfInByName = {};
+pdfInMerged.items.forEach(it => { pdfInByName[normItemName(it.name)] = it; });
 doc.autoTable({ startY: yy + 3, theme: 'grid', styles: { fontSize: 8 }, head: [['#', 'Amenity', 'At Check-In', 'Condition', 'Remarks']],
-body: (co.checkoutChecklist || []).map((it, i) => [i + 1, it.name, it.atCheckIn ? 'Yes' : 'No', it.condition || 'OK', it.remarks || '']) });
+body: pdfOutMerged.items.map((it, i) => { const c = pdfInByName[normItemName(it.name)]; return [i + 1, it.name, (c && c.recorded !== false) ? (c.present ? 'Yes' : 'No') : '-', it.condition || 'OK', it.remarks || '']; }) });
 addSigBlock(doc, sig, co.typedSignature, Math.min(Math.max(doc.lastAutoTable.finalY + 6, 250), 268));
 }
 async function downloadMyFullFormPdf() {
@@ -1810,7 +1945,7 @@ function isAdminSession() { return !!currentUser && currentUser.role === 'admin'
 
 // ===== INIT =====
 window.addEventListener('DOMContentLoaded', () => {
-console.log('%cHOST APP BUILD v2026-12-30.3', 'background:#2563eb;color:#fff;padding:2px 8px;border-radius:4px;font-weight:bold');
+console.log('%cHOST APP BUILD v2026-12-31.6', 'background:#2563eb;color:#fff;padding:2px 8px;border-radius:4px;font-weight:bold');
 fillCountrySelect(document.getElementById('checkin-country'), '');
 const checkFirebase = setInterval(() => {
 if (window.fb && window.fb.onAuthStateChanged) {
@@ -1913,6 +2048,7 @@ if ((user.email || '').toLowerCase() === ADMIN_EMAIL) {
 currentUser = { role: 'admin', uid: user.uid, email: user.email };
 document.getElementById('login-screen').classList.add('hidden');
 document.getElementById('admin-dashboard').classList.remove('hidden');
+cunInit();
 loadAlertDismissals();
 startRealtimeListeners();
 return;
@@ -2269,11 +2405,15 @@ rows.push(['Department', ci.dept], ['Designation', ci.designation],
 ['Govt ID Number', ci.govt_id], ['ID Expiry Date', ci.id_expiry], ['Gender', ci.gender], ['Nationality', ci.country],
 ['Date of Birth', ci.dob], ['Mobile', ci.mobile], ['Email', ci.email],
 ['Emergency Contact', (ci.emerg_name || '') + ' / ' + (ci.emerg_num || '')]);
+const roomForList = checkinRoomForForm(ci);
+const mergedList = mergeChecklistWithSigned(roomCheckinListItems(roomForList), ci.checklist);
+const listNote = checklistUpdateNote(roomForList && roomForList.checkinListUpdatedAt, ci.timestamp, mergedList.removed, false, mergedList.items.some(it => it.recorded === false));
 body.innerHTML = `
 <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">${rows.map(r => `<div class="bg-gray-50 border rounded p-2"><span class="block text-xs text-gray-500">${r[0]}</span><strong>${escapeHtml(r[1] || '—')}</strong></div>`).join('')}</div>
 <div><h4 class="font-semibold mb-2 mt-4">Amenities Checklist</h4>
+${checklistNoteHtml(listNote)}
 <table class="w-full text-sm border"><thead class="bg-gray-100"><tr><th class="p-2 border w-12">#</th><th class="p-2 border text-left">Amenity</th><th class="p-2 border w-24">Present</th><th class="p-2 border text-left">Remarks</th></tr></thead>
-<tbody>${(ci.checklist || []).map((it, i) => `<tr><td class="p-2 border text-center">${i + 1}</td><td class="p-2 border">${escapeHtml(it.name)}</td><td class="p-2 border text-center">${it.present ? '✓' : '✗'}</td><td class="p-2 border">${escapeHtml(it.remarks || '')}</td></tr>`).join('')}</tbody></table></div>
+<tbody>${checklistRowsHtml(mergedList.items)}</tbody></table></div>
 ${idCopyBlockHtml(ci)}
 <div class="mt-3">${ci.signatureUrl ? `<img src="${ci.signatureUrl}" class="h-24 border rounded bg-white p-1" alt="signature">` : ''}
 <p class="text-xs text-gray-500 mt-1">Signature ${ci.typedSignature && ci.typedSignature !== '[Drawn]' ? '(typed: ' + escapeHtml(ci.typedSignature) + ')' : ''} • Submitted ${String(ci.timestamp || '').slice(0, 16).replace('T', ' ')}</p></div>`;
@@ -2301,6 +2441,11 @@ else { view.classList.add('hidden'); edit.classList.remove('hidden'); renderChec
 function renderCheckoutView() {
 const co = myCheckOut; const body = document.getElementById('checkout-view-body');
 if (!body || !co) return;
+const coRoom = roomsData.find(r => r.number === (co.roomNo || (currentUser && currentUser.room))) || getMyRoom();
+const coInMerged = mergeChecklistWithSigned(roomCheckinListItems(coRoom), co.checkinChecklist || (myCheckIn && myCheckIn.checklist) || []);
+const coOutMerged = mergeChecklistWithSigned(roomCheckoutListItems(coRoom), co.checkoutChecklist || []);
+const coNoteIn = checklistUpdateNote(coRoom && coRoom.checkinListUpdatedAt, (myCheckIn && myCheckIn.timestamp) || co.checkinDate, coInMerged.removed, false, coInMerged.items.some(it => it.recorded === false));
+const coNoteOut = checklistUpdateNote(coRoom && coRoom.checkoutListUpdatedAt, co.timestamp, coOutMerged.removed, false, coOutMerged.items.some(it => it.recorded === false));
 body.innerHTML = `
 <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
 <div class="bg-gray-50 border rounded p-2"><span class="block text-xs text-gray-500">Room</span><strong>${escapeHtml(co.roomNo || '')}</strong></div>
@@ -2310,8 +2455,8 @@ body.innerHTML = `
 <div class="bg-gray-50 border rounded p-2 md:col-span-2"><span class="block text-xs text-gray-500">Evaluation</span><strong>${(co.evaluation || []).length ? escapeHtml(co.evaluation.map(x => x.name + ' (' + x.condition + ')').join('; ')) : 'All items OK'}</strong></div>
 </div>
 <div class="grid md:grid-cols-2 gap-4 mt-2">
-<div><h4 class="font-semibold mb-2">CHECK-IN CHECKLIST</h4><table class="w-full text-sm border"><thead class="bg-gray-100"><tr><th class="p-2 border">Amenity</th><th class="p-2 border">Present</th></tr></thead><tbody>${(co.checkinChecklist || []).map(it => `<tr><td class="p-2 border">${escapeHtml(it.name)}</td><td class="p-2 border text-center">${it.present ? '✓' : '✗'}</td></tr>`).join('')}</tbody></table></div>
-<div><h4 class="font-semibold mb-2">CHECK-OUT CHECKLIST</h4><table class="w-full text-sm border"><thead class="bg-gray-100"><tr><th class="p-2 border">Amenity</th><th class="p-2 border">Condition</th><th class="p-2 border">Remarks</th></tr></thead><tbody>${(co.checkoutChecklist || []).map(it => `<tr><td class="p-2 border">${escapeHtml(it.name)}</td><td class="p-2 border text-center">${escapeHtml(it.condition || 'OK')}</td><td class="p-2 border">${escapeHtml(it.remarks || '')}</td></tr>`).join('')}</tbody></table></div>
+<div><h4 class="font-semibold mb-2">CHECK-IN CHECKLIST</h4>${checklistNoteHtml(coNoteIn)}<table class="w-full text-sm border"><thead class="bg-gray-100"><tr><th class="p-2 border">Amenity</th><th class="p-2 border">Present</th></tr></thead><tbody>${coInMerged.items.map(it => `<tr><td class="p-2 border">${escapeHtml(it.name)}${it.recorded === false ? ' <span class="text-xs text-amber-600">(added later)</span>' : ''}</td><td class="p-2 border text-center">${it.recorded === false ? '—' : (it.present ? '✓' : '✗')}</td></tr>`).join('')}</tbody></table></div>
+<div><h4 class="font-semibold mb-2">CHECK-OUT CHECKLIST</h4>${checklistNoteHtml(coNoteOut)}<table class="w-full text-sm border"><thead class="bg-gray-100"><tr><th class="p-2 border">Amenity</th><th class="p-2 border">Condition</th><th class="p-2 border">Remarks</th></tr></thead><tbody>${coOutMerged.items.map(it => `<tr><td class="p-2 border">${escapeHtml(it.name)}${it.recorded === false ? ' <span class="text-xs text-amber-600">(added later)</span>' : ''}</td><td class="p-2 border text-center">${it.recorded === false ? '—' : escapeHtml(it.condition || 'OK')}</td><td class="p-2 border">${escapeHtml(it.remarks || '')}</td></tr>`).join('')}</tbody></table></div>
 </div>
 <div class="mt-3">${co.signatureUrl ? `<img src="${co.signatureUrl}" class="h-24 border rounded bg-white p-1" alt="signature">` : ''}</div>`;
 }
@@ -2320,15 +2465,23 @@ const freezeTbl = document.getElementById('co-checkin-table');
 const outTbl = document.getElementById('co-checklist-body');
 if (!freezeTbl || !outTbl) return;
 const room = getMyRoom();
-let freeze = (myCheckIn && myCheckIn.checklist && myCheckIn.checklist.length) ? myCheckIn.checklist
-: (room && room.inventory && room.inventory.length) ? room.inventory.map(it => ({ name: it.name, present: it.available !== false, remarks: '' }))
-: (room && room.currentChecklist && room.currentChecklist.items) ? room.currentChecklist.items
-: amenitiesList.map(n => ({ name: n, present: false, remarks: '' }));
-checkoutFreezeItems = freeze;
-freezeTbl.innerHTML = freeze.map((it, i) => `<tr><td class="p-2 border text-center">${i + 1}</td><td class="p-2 border">${escapeHtml(it.name)}</td><td class="p-2 border text-center">${it.present ? '✓' : '✗'}</td><td class="p-2 border">${escapeHtml(it.remarks || '')}</td></tr>`).join('');
-outTbl.innerHTML = freeze.map((it, i) => `<tr><td class="p-2 border text-center">${i + 1}</td><td class="p-2 border">${escapeHtml(it.name)}</td><td class="p-2 border text-center">${it.present ? '✓' : '✗'}</td>
+const signed = (myCheckIn && myCheckIn.checklist && myCheckIn.checklist.length) ? myCheckIn.checklist : null;
+const defaultList = amenitiesList.map(n => ({ name: n, present: false, remarks: '' }));
+const savedIn = roomCheckinListItems(room) || (room && room.currentChecklist && room.currentChecklist.items) || (signed ? null : defaultList);
+const mergedIn = mergeChecklistWithSigned(savedIn, signed);
+const outItems = roomCheckoutListItems(room) || mergedIn.items;
+checkoutFreezeItems = mergedIn.items;
+checkoutOutItems = outItems;
+const inByName = {};
+mergedIn.items.forEach(it => { inByName[normItemName(it.name)] = it; });
+freezeTbl.innerHTML = checklistRowsHtml(mergedIn.items);
+outTbl.innerHTML = outItems.map((it, i) => {
+const c = inByName[normItemName(it.name)];
+const atIn = (c && c.recorded !== false) ? (c.present ? '✓' : '✗') : '—';
+return `<tr><td class="p-2 border text-center">${i + 1}</td><td class="p-2 border">${escapeHtml(it.name)}</td><td class="p-2 border text-center">${atIn}</td>
 <td class="p-2 border"><select class="co-condition w-full px-2 py-1 border rounded text-sm" data-idx="${i}"><option>OK</option><option>Damaged</option><option>Missing</option></select></td>
-<td class="p-2 border"><input type="text" class="co-remark w-full px-2 py-1 border rounded text-sm" data-idx="${i}" placeholder="Remarks"></td></tr>`).join('');
+<td class="p-2 border"><input type="text" class="co-remark w-full px-2 py-1 border rounded text-sm" data-idx="${i}" placeholder="Remarks"></td></tr>`;
+}).join('');
 }
 // ===== MULTI-STEP =====
 function goToStep(step) {
@@ -2400,6 +2553,66 @@ return false;
 }
 // ===== AMENITIES =====
 function getMyRoom() { return roomsData.find(r => r.number === (currentUser && currentUser.room)); }
+// ===== ROOM CHECKLISTS (admin editable, used by the employee forms) =====
+function fmtListTime(iso) {
+if (!iso) return '';
+const d = new Date(iso); if (isNaN(d.getTime())) return '';
+const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const p = n => String(n).padStart(2, '0');
+return d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear() + ', ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function normItemName(n) { return String(n || '').trim().toLowerCase(); }
+function cleanChecklistItems(list) {
+return (list || []).filter(x => (x.name || '').trim()).map(x => ({ name: x.name.trim(), qty: parseInt(x.qty) || 1, available: x.available !== false, remarks: x.remarks || '' }));
+}
+// Check-in list = the room inventory (one source of truth, edited from Edit Checklists)
+function roomCheckinListItems(room) {
+if (room && Array.isArray(room.inventory) && room.inventory.length) return cleanChecklistItems(room.inventory);
+return null;
+}
+// Check-out list = its own saved list; until the admin edits it, it follows the check-in list
+function roomCheckoutListItems(room) {
+if (room && Array.isArray(room.checkoutItems) && room.checkoutItems.length) return cleanChecklistItems(room.checkoutItems);
+return roomCheckinListItems(room);
+}
+// Saved room list vs what the employee actually signed:
+// signed answers are kept, items added later show as "added later" with no answer.
+function mergeChecklistWithSigned(savedItems, signedItems) {
+const signed = Array.isArray(signedItems) ? signedItems : [];
+const base = (savedItems && savedItems.length) ? savedItems : signed;
+if (!signed.length) {
+return { items: base.map(it => ({ name: it.name, present: (it.present === undefined ? it.available !== false : !!it.present), remarks: it.remarks || '', recorded: true, available: it.available !== false })), removed: [] };
+}
+const used = signed.map(() => false);
+const items = base.map(it => {
+const i = signed.findIndex((s, idx) => !used[idx] && normItemName(s.name) === normItemName(it.name));
+if (i === -1) return { name: it.name, present: null, remarks: '', recorded: false, available: it.available !== false };
+used[i] = true;
+return { name: it.name, present: !!signed[i].present, remarks: signed[i].remarks || '', recorded: true, available: it.available !== false, condition: signed[i].condition, atCheckIn: signed[i].atCheckIn };
+});
+const removed = signed.filter((s, idx) => !used[idx]).map(s => s.name);
+return { items, removed };
+}
+function checklistUpdateNote(updatedAtIso, signedAtIso, removed, forPdf, hasUnrecorded) {
+if (!updatedAtIso) return '';
+const u = new Date(updatedAtIso).getTime();
+const s = signedAtIso ? new Date(signedAtIso).getTime() : 0;
+const differs = !!(hasUnrecorded || (removed && removed.length));
+if (!(u > s) && !differs) return '';
+let txt = 'Checklist updated by admin on ' + fmtListTime(updatedAtIso) + ' (after you signed). '
++ (forPdf ? 'Items added after signing are shown as "-".' : 'Rows tagged "added later" are new.');
+if (removed && removed.length) txt += ' Removed since you signed: ' + removed.join(', ') + '.';
+return txt;
+}
+function checklistRowsHtml(items) {
+return items.map((it, i) => `<tr><td class="p-2 border text-center">${i + 1}</td><td class="p-2 border">${escapeHtml(it.name)}${it.recorded === false ? ' <span class="text-xs text-amber-600">(added later)</span>' : ''}</td><td class="p-2 border text-center">${it.recorded === false ? '—' : (it.present ? '✓' : '✗')}</td><td class="p-2 border">${escapeHtml(it.remarks || '')}</td></tr>`).join('');
+}
+function checklistNoteHtml(note) {
+return note ? `<div class="bg-amber-50 border-l-4 border-amber-400 p-2 mb-2 text-xs text-amber-800">${escapeHtml(note)}</div>` : '';
+}
+function checkinRoomForForm(ci) {
+return roomsData.find(r => r.number === (ci.roomNo || (currentUser && currentUser.room))) || (currentUser && currentUser.role === 'employee' ? getMyRoom() : null);
+}
 function renderAmenitiesTable() {
 const tbody = document.getElementById('amenities-table-body');
 const note = document.getElementById('shared-checklist-note');
@@ -2412,7 +2625,8 @@ const room = getMyRoom();
 let items = [], shared = false, sharedBy = '';
 const cl = (room && room.currentChecklist && room.currentChecklist.items && room.currentChecklist.items.length) ? room.currentChecklist : null;
 if (cl && (room.capacity || 1) > 1 && cl.by && cl.by !== currentUser.name) {
-items = cl.items; shared = true; sharedBy = cl.by;
+items = mergeChecklistWithSigned(roomCheckinListItems(room) || cl.items, cl.items).items.map(it => ({ name: it.name, present: it.recorded === false ? false : it.present, remarks: it.remarks }));
+shared = true; sharedBy = cl.by;
 } else if (room && room.inventory && room.inventory.length) {
 items = room.inventory.map(it => ({ name: it.name, present: it.available !== false, remarks: it.remarks || '' }));
 } else if (cl) {
@@ -2629,7 +2843,13 @@ const reason = document.getElementById('co-reason').value;
 if (!confirm('Your login will be DISABLED after check-out (non-MOD). Continue?')) return;
 const conditions = document.querySelectorAll('.co-condition');
 const remarks = document.querySelectorAll('.co-remark');
-const checkoutChecklist = checkoutFreezeItems.map((it, i) => ({ name: it.name, atCheckIn: !!it.present, condition: conditions[i] ? conditions[i].value : 'OK', remarks: remarks[i] ? remarks[i].value : '' }));
+const outSource = (checkoutOutItems && checkoutOutItems.length) ? checkoutOutItems : checkoutFreezeItems;
+const inByName = {};
+checkoutFreezeItems.forEach(it => { inByName[normItemName(it.name)] = it; });
+const checkoutChecklist = outSource.map((it, i) => {
+const c = inByName[normItemName(it.name)];
+return { name: it.name, atCheckIn: (c && c.recorded !== false) ? !!c.present : null, condition: conditions[i] ? conditions[i].value : 'OK', remarks: remarks[i] ? remarks[i].value : '' };
+});
 const evaluation = checkoutChecklist.filter(x => x.condition !== 'OK');
 const signatureUrl = canvases['co'] ? canvases['co'].toDataURL('image/png') : '';
 const room = getMyRoom();
@@ -2638,7 +2858,7 @@ await window.fb.addDoc(window.fb.collection(window.fb.db, 'checkouts'), {
 employeeId: currentUser.id, employeeName: currentUser.name,
 roomNo: currentUser.room || '', blockNo: room ? room.block : '', cabinNo: room ? room.cabin : '',
 date, reason, checkinDate: (myCheckIn && myCheckIn.checkin_date) || '',
-checkinChecklist: checkoutFreezeItems.map(it => ({ name: it.name, present: !!it.present, remarks: it.remarks || '' })),
+checkinChecklist: checkoutFreezeItems.filter(it => it.recorded !== false).map(it => ({ name: it.name, present: !!it.present, remarks: it.remarks || '' })),
 checkoutChecklist, evaluation, signatureUrl, typedSignature: sig || '[Drawn]',
 timestamp: new Date().toISOString()
 });
@@ -2646,7 +2866,12 @@ if (room) {
 const occ = (room.occupants || []).filter(n => n !== currentUser.name);
 const roomUpdates = { occupants: occ };
 if (occ.length === 0) {
-roomUpdates.inventory = checkoutChecklist.map(x => ({ name: x.name, qty: 1, available: x.condition !== 'Missing', remarks: x.remarks || '' }));
+const outByName = {};
+checkoutChecklist.forEach(x => { outByName[normItemName(x.name)] = x; });
+roomUpdates.inventory = checkoutFreezeItems.map(it => {
+const o = outByName[normItemName(it.name)];
+return { name: it.name, qty: it.qty || 1, available: o ? o.condition !== 'Missing' : it.available !== false, remarks: o ? (o.remarks || '') : (it.remarks || '') };
+});
 roomUpdates.currentChecklist = null;
 }
 await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), roomUpdates);
@@ -2945,7 +3170,7 @@ function refreshSectionUI() { populateSectionDropdowns(); renderSecChecklist(); 
 // ===== INVENTORY: TAB SWITCH =====
 function showInvTab(tab) {
 invTab = tab;
-['manage','records'].forEach(t => {
+['manage','records','custom'].forEach(t => {
 document.getElementById('inv-' + t).classList.add('hidden');
 const b = document.getElementById('invtab-' + t);
 b.classList.remove('tab-active'); b.classList.add('text-gray-500');
@@ -2954,6 +3179,7 @@ document.getElementById('inv-' + tab).classList.remove('hidden');
 const bt = document.getElementById('invtab-' + tab);
 bt.classList.add('tab-active'); bt.classList.remove('text-gray-500');
 if (tab === 'records') { populateRecFilters(); renderRecTable(); }
+if (tab === 'custom') { civLoadTemplatesThenRender(); }
 }
 // ===== INVENTORY MANAGEMENT =====
 function renderInvBlockChecklist() {
@@ -3048,7 +3274,7 @@ try {
 for (const num of invSelectedRooms) {
 const room = roomsData.find(r => r.number === num);
 if (!room) continue;
-await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), { inventory: clean });
+await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), { inventory: clean, checkinListUpdatedAt: new Date().toISOString() });
 ok++;
 }
 alert(`✓ Inventory saved to ${ok} room(s).`);
@@ -3086,7 +3312,7 @@ if (!confirm(`Apply the current list to ALL ${targets.length} ${t} room(s) in th
 let ok = 0;
 try {
 for (const r of targets) {
-await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', r.id || r.number), { inventory: clean });
+await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', r.id || r.number), { inventory: clean, checkinListUpdatedAt: new Date().toISOString() });
 ok++;
 }
 alert(`✓ Applied to ${ok} ${t} room(s).`);
@@ -3117,7 +3343,7 @@ for (const roomNo in byRoom) {
 const room = roomsData.find(r => r.number === roomNo);
 if (!room) continue;
 const existing = (room.inventory || []).filter(it => !byRoom[roomNo].some(n => n.name === it.name));
-await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), { inventory: [...existing, ...byRoom[roomNo]] });
+await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), { inventory: [...existing, ...byRoom[roomNo]], checkinListUpdatedAt: new Date().toISOString() });
 count += byRoom[roomNo].length;
 }
 alert(`✓ ${count} inventory items uploaded across ${Object.keys(byRoom).length} room(s)!`);
@@ -3169,42 +3395,91 @@ tbody.innerHTML = list.length ? list.map(r => `
 <td class="p-2">${r.type}</td>
 <td class="p-2 text-xs">${(r.occupants || []).join(', ') || '—'}</td>
 <td class="p-2 text-center">${(r.inventory || []).length}</td>
-<td class="p-2"><button onclick="openRecRoomEdit('${r.number}')" class="text-blue-600 text-xs font-semibold hover:underline">✏️ Edit Amenities</button></td>
+<td class="p-2"><button onclick="openRecRoomEdit('${r.number}')" class="text-blue-600 text-xs font-semibold hover:underline">✏️ Edit Checklist</button></td>
 </tr>`).join('') : '<tr><td colspan="7" class="p-4 text-center text-gray-500 italic">No rooms match the filters.</td></tr>';
 }
-function openRecRoomEdit(roomNo) {
+function openRecRoomEdit(roomNo) { openRoomChecklistEditor(roomNo); }
+function openRoomChecklistEditor(roomNo) {
+if (!isAdminSession()) return;
 const room = roomsData.find(r => r.number === roomNo);
 if (!room) return;
 editingRecRoom = roomNo;
 recEditList = (room.inventory || []).map(it => ({ ...it }));
+recCheckoutList = ((room.checkoutItems && room.checkoutItems.length) ? room.checkoutItems : (room.inventory || [])).map(it => ({ ...it }));
 document.getElementById('rec-room-label').textContent = `${room.number} — Block ${room.block}, Cabin ${room.cabin || '-'}, ${room.type} | Occupants: ${(room.occupants || []).join(', ') || 'none'}`;
-renderRecEditTable();
+setChecklistTab('checkin');
 document.getElementById('invroom-edit-modal').classList.add('show');
+}
+function openRoomChecklistEditorFromRoom(roomNo) {
+checklistEditorReturnRoom = roomNo;
+closeModal();
+openRoomChecklistEditor(roomNo);
+}
+function checklistEditItems() { return checklistEditTab === 'checkout' ? recCheckoutList : recEditList; }
+function setChecklistTab(tab) {
+checklistEditTab = tab;
+const bIn = document.getElementById('cktab-checkin');
+const bOut = document.getElementById('cktab-checkout');
+if (bIn) { bIn.classList.toggle('tab-active', tab === 'checkin'); bIn.classList.toggle('text-gray-500', tab !== 'checkin'); }
+if (bOut) { bOut.classList.toggle('tab-active', tab === 'checkout'); bOut.classList.toggle('text-gray-500', tab !== 'checkout'); }
+const hint = document.getElementById('ck-tab-hint');
+if (hint) hint.textContent = (tab === 'checkin')
+? 'This is the list employees see on the check-in form, and the room inventory shown on the room window.'
+: 'This is the list employees see on the check-out form. It follows the check-in list until you change it here.';
+const copyBtn = document.getElementById('ck-copy-btn');
+if (copyBtn) copyBtn.classList.toggle('hidden', tab !== 'checkout');
+const room = roomsData.find(r => r.number === editingRecRoom);
+const when = room ? (tab === 'checkin' ? room.checkinListUpdatedAt : room.checkoutListUpdatedAt) : '';
+const lu = document.getElementById('ck-last-updated');
+if (lu) lu.textContent = when ? ('Last updated ' + fmtListTime(when) + (tab === 'checkin' ? ' — applies to signed check-in forms too' : ' — applies to signed check-out forms too')) : 'Not edited here yet.';
+renderRecEditTable();
 }
 function renderRecEditTable() {
 const tbody = document.getElementById('rec-edit-body');
 if (!tbody) return;
-tbody.innerHTML = recEditList.length ? recEditList.map((it, i) => `
+const list = checklistEditItems();
+tbody.innerHTML = list.length ? list.map((it, i) => `
 <tr>
-<td class="p-2 border text-center">${i+1}</td>
-<td class="p-2 border"><input class="w-full px-2 py-1 border rounded text-sm" value="${(it.name||'').replace(/"/g,'&quot;')}" oninput="recEditList[${i}].name=this.value"></td>
-<td class="p-2 border"><input type="number" min="1" class="w-full px-2 py-1 border rounded text-sm" value="${it.qty||1}" oninput="recEditList[${i}].qty=this.value"></td>
-<td class="p-2 border text-center"><input type="checkbox" class="w-4 h-4" ${it.available!==false?'checked':''} onchange="recEditList[${i}].available=this.checked"></td>
-<td class="p-2 border"><input class="w-full px-2 py-1 border rounded text-sm" value="${(it.remarks||'').replace(/"/g,'&quot;')}" oninput="recEditList[${i}].remarks=this.value"></td>
-<td class="p-2 border text-center"><button onclick="recEditList.splice(${i},1);renderRecEditTable();" class="text-red-500 text-sm">✕</button></td>
+<td class="p-2 border text-center">${i + 1}</td>
+<td class="p-2 border"><input class="w-full px-2 py-1 border rounded text-sm" value="${(it.name || '').replace(/"/g, '&quot;')}" oninput="recEditSet(${i},'name',this.value)"></td>
+<td class="p-2 border"><input type="number" min="1" class="w-full px-2 py-1 border rounded text-sm" value="${it.qty || 1}" oninput="recEditSet(${i},'qty',this.value)"></td>
+<td class="p-2 border text-center"><input type="checkbox" class="w-4 h-4" ${it.available !== false ? 'checked' : ''} onchange="recEditSet(${i},'available',this.checked)"></td>
+<td class="p-2 border"><input class="w-full px-2 py-1 border rounded text-sm" value="${(it.remarks || '').replace(/"/g, '&quot;')}" oninput="recEditSet(${i},'remarks',this.value)"></td>
+<td class="p-2 border text-center"><button onclick="recRemoveRow(${i})" class="text-red-500 text-sm">✕</button></td>
 </tr>`).join('') : '<tr><td colspan="6" class="p-3 text-center text-gray-500 italic">No items yet — add rows below.</td></tr>';
 }
-function recAddRow() { recEditList.push({ name: '', qty: 1, available: true, remarks: '' }); renderRecEditTable(); }
+function recEditSet(i, field, val) { const l = checklistEditItems(); if (l[i]) l[i][field] = val; }
+function recRemoveRow(i) { const l = checklistEditItems(); l.splice(i, 1); renderRecEditTable(); }
+function recAddRow() { checklistEditItems().push({ name: '', qty: 1, available: true, remarks: '' }); renderRecEditTable(); }
+function copyCheckinToCheckout() { recCheckoutList = recEditList.map(it => ({ ...it })); renderRecEditTable(); }
 async function saveRecRoom() {
 if (!editingRecRoom) return;
 const room = roomsData.find(r => r.number === editingRecRoom);
 if (!room) return;
-const clean = recEditList.filter(x => (x.name || '').trim()).map(x => ({ name: x.name.trim(), qty: parseInt(x.qty) || 1, available: x.available !== false, remarks: x.remarks || '' }));
+const cleanIn = cleanChecklistItems(recEditList);
+const cleanOut = cleanChecklistItems(recCheckoutList);
+const effectiveOut = cleanChecklistItems((room.checkoutItems && room.checkoutItems.length) ? room.checkoutItems : (room.inventory || []));
+const now = new Date().toISOString();
+const updates = {};
+if (JSON.stringify(cleanIn) !== JSON.stringify(cleanChecklistItems(room.inventory || []))) {
+updates.inventory = cleanIn;
+updates.checkinListUpdatedAt = now;
+updates.checkinListUpdatedBy = 'Admin';
+}
+if (JSON.stringify(cleanOut) !== JSON.stringify(effectiveOut)) {
+updates.checkoutItems = cleanOut;
+updates.checkoutListUpdatedAt = now;
+updates.checkoutListUpdatedBy = 'Admin';
+}
+if (!Object.keys(updates).length) { alert('Nothing changed.'); return; }
 try {
-await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), { inventory: clean });
+await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), updates);
 document.getElementById('invroom-edit-modal').classList.remove('show');
+const back = checklistEditorReturnRoom;
+checklistEditorReturnRoom = null;
+if (back) openRoomModal(back);
 renderRecTable();
-alert('✓ Inventory saved for ' + room.number);
+alert('✓ Checklist saved for room ' + room.number + '.\nEmployees see the new list on their form, including forms already signed.');
 } catch (e) { alert('Error: ' + e.message); }
 }
 function openInvExport() { document.getElementById('inv-export-modal').classList.add('show'); }
@@ -3258,6 +3533,563 @@ if (!rows.length) { alert('No data to export for current selection.'); return; }
 exportRowsXlsx(`inventory-records-${new Date().toISOString().slice(0, 10)}.xlsx`, rows, 'Inventory');
 document.getElementById('inv-export-modal').classList.remove('show');
 }
+// ===== INVENTORY: CUSTOM VIEW (editable spreadsheet, filters, totals, Excel) — v2026-12-31.4 =====
+const CIV_TEXT_COLS = [
+{ key: 'block', label: 'Block' },
+{ key: 'cabin', label: 'Cabin' },
+{ key: 'roomno', label: 'Room No.' },
+{ key: 'type', label: 'Room type' },
+{ key: 'emp', label: 'Employee Name' },
+{ key: 'dept', label: 'Department' },
+{ key: 'status', label: 'Status' }
+];
+const CIV_AMENITIES = [
+{ key: 'tv', label: 'TV', aliases: ['tv', 'television', 'led tv'] },
+{ key: 'tvremote', label: 'TV Remote', aliases: ['tv remote', 'remote', 'tv remote control'] },
+{ key: 'acremote', label: 'AC remote', aliases: ['ac remote', 'ac remote control', 'air conditioner remote'] },
+{ key: 'chair', label: 'Chair/couch', aliases: ['chair/couch', 'chair couch', 'chair', 'chairs', 'couch', 'sofa'] },
+{ key: 'iron', label: 'Iron', aliases: ['iron', 'electric iron'] },
+{ key: 'ironingboard', label: 'Ironing Board', aliases: ['ironing board'] },
+{ key: 'kettle', label: 'Electric Kettle', aliases: ['electric kettle', 'kettle'] },
+{ key: 'bedsheet', label: 'Bedsheet', aliases: ['bedsheet', 'bed sheet', 'bedsheets', 'bed sheets'] },
+{ key: 'pillow', label: 'Pillow', aliases: ['pillow', 'pillows'] },
+{ key: 'pillowcover', label: 'Pillow Cover', aliases: ['pillow cover', 'pillow covers'] },
+{ key: 'duvet', label: 'Duvet', aliases: ['duvet', 'duvets'] },
+{ key: 'duvetcover', label: 'Duvet Cover', aliases: ['duvet cover', 'duvet covers'] },
+{ key: 'wcbin', label: 'WC Bin', aliases: ['wc bin', 'dustbin', 'dust bin', 'wc dustbin'] },
+{ key: 'bathtowel', label: 'Bath towel', aliases: ['bath towel', 'bath towels'] },
+{ key: 'bathmat', label: 'Bath Mat', aliases: ['bath mat', 'bath mats'] },
+{ key: 'clothrack', label: 'Cloth Drying Rack', aliases: ['cloth drying rack', 'drying rack', 'cloth rack'] },
+{ key: 'blanket', label: 'Blanket', aliases: ['blanket', 'blankets'] }
+];
+// personal items are one per occupant; the rest are one number for the room
+const CIV_PERSONAL_KEYS = ['bedsheet', 'pillow', 'pillowcover', 'duvet', 'duvetcover', 'bathtowel', 'bathmat', 'blanket'];
+let civStickyLeft = [0, 56, 112];
+let civFilters = {};
+let civOpenFilterCol = null;
+let civFilterOptions = [];
+let civVisibleCols = [];
+let civExtraLabels = {};
+let civTemplatesTried = false;
+function escapeAttr(s) { return escapeHtml(s == null ? '' : s).replace(/"/g, '&quot;'); }
+function civNormName(s) {
+return String(s == null ? '' : s).toLowerCase()
+.replace(/\s*[x×]\s*\d+\s*$/i, '')
+.replace(/[^a-z0-9\/ ]+/g, ' ')
+.replace(/\s+/g, ' ').trim();
+}
+function civAmenityForName(name) {
+const n = civNormName(name);
+if (!n) return null;
+for (let i = 0; i < CIV_AMENITIES.length; i++) { if (CIV_AMENITIES[i].aliases.indexOf(n) !== -1) return CIV_AMENITIES[i]; }
+return null;
+}
+// one key per item name: the known item keys above, or x_<name> for anything else the room types define
+function civKeyForName(name) {
+const am = civAmenityForName(name);
+if (am) return am.key;
+const n = civNormName(name);
+if (!n) return null;
+const k = 'x:' + n.replace(/[^a-z0-9]+/g, '_');
+if (!civExtraLabels[k]) civExtraLabels[k] = String(name).trim();
+return k;
+}
+function civLabelFor(key) {
+if (key.indexOf('x:') === 0) return civExtraLabels[key] || key.slice(2).replace(/_/g, ' ');
+const a = CIV_AMENITIES.find(x => x.key === key);
+return a ? a.label : key;
+}
+function civTypeKeyOf(room) {
+const t = String((room && room.type) || '').toLowerCase().trim();
+if (t.indexOf('single') === 0) return 'single';
+if (t.indexOf('shar') === 0) return 'sharing';
+return t;
+}
+// the checklist saved for this room type in Inventory Management (settings/inventoryTemplates)
+function civTypeTemplate(room) {
+const t = civTypeKeyOf(room);
+const src = (typeof invTemplates !== 'undefined' && invTemplates) ? invTemplates : {};
+const list = Array.isArray(src[t]) ? src[t] : [];
+return list.filter(it => it && String(it.name || '').trim());
+}
+// items this room is asked for: its room-type checklist, plus anything actually on the room
+function civApplicableFor(room) {
+const set = {};
+civTypeTemplate(room).forEach(it => { const k = civKeyForName(it.name); if (k) set[k] = true; });
+const inv = Array.isArray(room.inventory) ? room.inventory : [];
+inv.forEach(it => { const k = civKeyForName(it && it.name); if (k) set[k] = true; });
+const custom = (room.customInvQty && typeof room.customInvQty === 'object') ? room.customInvQty : {};
+Object.keys(custom).forEach(k => { const v = custom[k]; if (!(v === undefined || v === null || v === '')) set[k] = true; });
+if (!Object.keys(set).length) CIV_AMENITIES.forEach(a => { set[a.key] = true; });
+return set;
+}
+function civIsPersonal(key) { return CIV_PERSONAL_KEYS.indexOf(key) !== -1; }
+function civNeededFor(room) {
+const sharing = (civTypeKeyOf(room) === 'sharing') || ((room.capacity || 1) >= 2);
+const occ = (room.occupants || []).length;
+if (!sharing || occ < 2) return 0;
+return occ;
+}
+function civCoverageHtml(val, needed) {
+const have = (val === null || val === '' || val === undefined) ? null : Number(val);
+const covered = (have === null) ? null : Math.min(have, needed);
+const cls = (have !== null && have < needed) ? 'civ-cov short' : ((have === null) ? 'civ-cov unset' : 'civ-cov');
+return '<span class="' + cls + '">' + (have === null ? '0' : String(covered)) + ' of ' + needed + '</span>';
+}
+function civTypeLabel(t) { const s = String(t || '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+function civStatusOf(room) {
+const occ = (room.occupants || []).length, cap = room.capacity || 1;
+if (occ === 0) return 'Vacant';
+if (occ >= cap) return 'Occupied';
+return 'Partly occupied';
+}
+function civEmpRecords(room) { return (room.occupants || []).map(n => employeesData.find(e => e.name === n) || null); }
+function civDeptOf(room) {
+return civEmpRecords(room).map(e => e ? (e.dept || '') : '').filter(Boolean).join(', ');
+}
+// value per item: { value: number|null, source: 'inventory'|'custom'|null, index, item }
+function civRoomValues(room) {
+const out = {};
+const inv = Array.isArray(room.inventory) ? room.inventory : [];
+const taken = {};
+inv.forEach((it, idx) => {
+const k = civKeyForName(it && it.name);
+if (!k || taken[k]) return;
+taken[k] = true;
+const raw = it.qty;
+const q = (raw === '' || raw === null || raw === undefined || isNaN(Number(raw))) ? 1 : Number(raw);
+out[k] = { value: (it.available === false ? 0 : q), source: 'inventory', index: idx, item: it };
+});
+const custom = (room.customInvQty && typeof room.customInvQty === 'object') ? room.customInvQty : {};
+Object.keys(custom).forEach(k => {
+if (taken[k]) return;
+const v = custom[k];
+if (v === undefined || v === null || v === '') return;
+out[k] = { value: Number(v), source: 'custom', index: -1, item: null };
+});
+return out;
+}
+function civBuildRows() {
+return sortRooms(roomsData.slice()).map(room => ({
+room: room,
+roomNo: room.number,
+cells: {
+block: room.block || '',
+cabin: room.cabin || '',
+roomno: room.number || '',
+type: civTypeLabel(room.type),
+emp: (room.occupants || []).join(', '),
+dept: civDeptOf(room),
+status: civStatusOf(room)
+},
+vals: civRoomValues(room),
+applicable: civApplicableFor(room),
+needed: civNeededFor(room)
+}));
+}
+// columns = every item that at least one room in view is asked for
+function civColumns(rows) {
+const present = {};
+rows.forEach(r => Object.keys(r.applicable).forEach(k => { if (r.applicable[k]) present[k] = true; }));
+const cols = [];
+CIV_AMENITIES.forEach(a => { if (present[a.key]) cols.push({ key: a.key, label: a.label }); });
+Object.keys(present).filter(k => k.indexOf('x:') === 0).sort(natCompare).forEach(k => cols.push({ key: k, label: civLabelFor(k) }));
+return cols;
+}
+function civRowMatches(row, exceptKey) {
+for (const k in civFilters) {
+if (exceptKey && k === exceptKey) continue;
+const want = civFilters[k];
+if (!want) continue;
+if (k.indexOf('am:') === 0) {
+const key = k.slice(3);
+const info = row.vals[key];
+const v = info ? info.value : null;
+if (want === 'missing') { if (!row.applicable[key] || v !== null) return false; }
+else if (want === 'zero') { if (!row.applicable[key] || v !== 0) return false; }
+else if (want === 'some') { if (!row.applicable[key] || !(v !== null && Number(v) > 0)) return false; }
+} else {
+const have = row.cells[k] || '';
+if (want === '__blank__') { if (have !== '') return false; }
+else if (have !== want) return false;
+}
+}
+return true;
+}
+function civFilterValueLabel(v) {
+if (v === '__blank__') return '(none)';
+if (v === 'missing') return 'not recorded';
+if (v === 'zero') return '0 (none)';
+if (v === 'some') return 'has some';
+return String(v);
+}
+function civColLabel(k) {
+if (k.indexOf('am:') === 0) return civLabelFor(k.slice(3));
+const c = CIV_TEXT_COLS.find(x => x.key === k);
+return c ? c.label : k;
+}
+function civFilterLabel(k, v) { return civColLabel(k) + ': ' + civFilterValueLabel(v); }
+function civFilterValues(colKey) {
+const rows = civBuildRows().filter(r => civRowMatches(r, colKey));
+if (colKey.indexOf('am:') === 0) {
+const key = colKey.slice(3);
+let miss = 0, zero = 0, some = 0;
+rows.forEach(r => {
+if (!r.applicable[key]) return;
+const info = r.vals[key];
+const v = info ? info.value : null;
+if (v === null) miss++; else if (Number(v) === 0) zero++; else some++;
+});
+return [
+{ v: 'missing', label: 'Not recorded (' + miss + ')' },
+{ v: 'zero', label: '0 / none (' + zero + ')' },
+{ v: 'some', label: 'Has some (' + some + ')' }
+];
+}
+const set = {};
+rows.forEach(r => { const v = r.cells[colKey] || ''; set[v] = (set[v] || 0) + 1; });
+const keys = Object.keys(set).sort(natCompare);
+return keys.map(v => ({ v: (v === '' ? '__blank__' : v), label: (v === '' ? '(none)' : v) + ' (' + set[v] + ')' }));
+}
+function civTotal(rows, key) {
+let t = 0, any = false;
+rows.forEach(r => {
+if (!r.applicable[key]) return;
+const info = r.vals[key];
+if (info && info.value !== null && isFinite(Number(info.value))) { t += Number(info.value); any = true; }
+});
+return any ? t : '';
+}
+function renderCustomInvView() {
+if (!document.getElementById('civ-head')) return;
+const all = civBuildRows();
+const visible = all.filter(r => civRowMatches(r));
+civVisibleCols = civColumns(visible);
+renderCivHead();
+renderCivBody(visible);
+renderCivFoot(visible);
+civFixSticky();
+renderCivFilterChips();
+renderCivFilterPanel();
+renderCivSourceHint();
+const cnt = document.getElementById('civ-count');
+if (cnt) cnt.textContent = visible.length + ' of ' + all.length + ' room(s) in view';
+}
+function renderCivSourceHint() {
+const el = document.getElementById('civ-source');
+if (!el) return;
+const hasTpl = (typeof invTemplates !== 'undefined' && invTemplates) && ((invTemplates.single || []).length || (invTemplates.sharing || []).length);
+el.textContent = hasTpl
+? 'Items come from the checklist saved for each room type in Inventory Management. Grey N/A cells are items that room type does not get.'
+: 'No checklist is saved for a room type yet, so every item is shown for every room. Save a Single and a Sharing template in Inventory Management to limit each type to its own items.';
+}
+function renderCivHead() {
+const head = document.getElementById('civ-head');
+if (!head) return;
+let html = '<tr>';
+CIV_TEXT_COLS.forEach((c, i) => {
+const active = civFilters[c.key];
+const w = i === 0 ? 56 : (i === 1 ? 56 : (i === 2 ? 86 : 0));
+const style = (i < 3 ? 'position:sticky;left:' + civStickyLeft[i] + 'px;z-index:6;' : '') + (w ? 'min-width:' + w + 'px;width:' + w + 'px;max-width:' + w + 'px;' : '');
+html += '<th class="civ-th' + (i === 2 ? ' civ-edge' : '') + (active ? ' active' : '') + '" style="' + style + '" onclick="civOpenFilter(\'' + c.key + '\')" title="Tap to filter by ' + escapeAttr(c.label) + '">' + c.label + '<span class="civ-caret">▾</span>' + (active ? '<span class="civ-on">' + escapeHtml(civFilterValueLabel(active)) + '</span>' : '') + '</th>';
+});
+civVisibleCols.forEach(a => {
+const fk = 'am:' + a.key;
+const active = civFilters[fk];
+const cw = civIsPersonal(a.key) ? 78 : 58;
+html += '<th class="civ-th' + (active ? ' active' : '') + '" style="min-width:' + cw + 'px;width:' + cw + 'px" onclick="civOpenFilter(\'' + fk + '\')" title="Tap to filter by ' + escapeAttr(a.label) + '">' + escapeHtml(a.label) + '<span class="civ-caret">▾</span>' + (active ? '<span class="civ-on">' + escapeHtml(civFilterValueLabel(active)) + '</span>' : '') + '</th>';
+});
+html += '</tr>';
+head.innerHTML = html;
+}
+function civRowHtml(r) {
+let html = '<tr>';
+CIV_TEXT_COLS.forEach((c, i) => {
+const v = r.cells[c.key] || '';
+const txt = (v === '') ? '<span style="color:#cbd5e1">—</span>' : escapeHtml(v);
+const w = i === 0 ? 56 : (i === 1 ? 56 : (i === 2 ? 86 : 0));
+const style = (i < 3 ? 'position:sticky;left:' + civStickyLeft[i] + 'px;z-index:2;background:#fff;' : '') + (w ? 'min-width:' + w + 'px;width:' + w + 'px;max-width:' + w + 'px;' : '') + (c.key === 'emp' ? 'max-width:180px;overflow:hidden;text-overflow:ellipsis;' : '');
+html += '<td class="civ-td' + (i === 2 ? ' civ-edge' : '') + '" style="' + style + '"' + ((c.key === 'emp' && v) ? ' title="' + escapeAttr(v) + '"' : '') + '>' + txt + '</td>';
+});
+civVisibleCols.forEach(a => {
+if (!r.applicable[a.key]) {
+html += '<td class="civ-na" data-amenity="' + a.key + '" title="This room type does not get ' + escapeAttr(a.label) + '">N/A</td>';
+return;
+}
+const info = r.vals[a.key];
+const val = info ? info.value : null;
+const na = !!(info && info.item && info.item.available === false);
+const cls = 'civ-num' + (val === null ? ' unset' : (Number(val) === 0 ? ' zero' : '')) + (na ? ' na' : '');
+const shown = (val === null) ? '' : String(val);
+const tip = na ? 'Marked not available in the room checklist' : ((val === null) ? 'Not recorded' : '');
+const need = civIsPersonal(a.key) ? (r.needed || 0) : 0;
+html += '<td class="' + cls + '" data-amenity="' + a.key + '"' + (need >= 2 ? ' data-needed="' + need + '"' : '') + (tip ? ' title="' + escapeAttr(tip) + '"' : '') + '><div class="civ-cell"><input type="number" min="0" step="1" inputmode="numeric" value="' + escapeAttr(shown) + '" placeholder="–" data-room="' + escapeAttr(r.roomNo) + '" data-key="' + a.key + '" onchange="civOnCellChange(this)" onkeydown="if(event.key===\'Enter\'){this.blur();}">' + (need >= 2 ? civCoverageHtml(val, need) : '') + '</div></td>';
+});
+html += '</tr>';
+return html;
+}
+function renderCivBody(visible) {
+const body = document.getElementById('civ-body');
+if (!body) return;
+const span = CIV_TEXT_COLS.length + civVisibleCols.length;
+body.innerHTML = visible.length ? visible.map(civRowHtml).join('') : '<tr><td colspan="' + span + '" class="p-4 text-center text-gray-500 italic">No rooms match the filter.</td></tr>';
+}
+function renderCivFoot(visible) {
+const foot = document.getElementById('civ-foot');
+if (!foot) return;
+const n = visible.length;
+let html = '<tr><td class="civ-td civ-edge" colspan="3" style="position:sticky;left:0;bottom:0;z-index:5;background:#f1f5f9;font-weight:700">TOTAL <span style="font-weight:400;color:#64748b">(' + n + ' room' + (n === 1 ? '' : 's') + ' in view)</span></td>';
+for (let i = 3; i < CIV_TEXT_COLS.length; i++) html += '<td class="civ-td" style="position:sticky;bottom:0;z-index:4;background:#f1f5f9"></td>';
+civVisibleCols.forEach(a => {
+const t = civTotal(visible, a.key);
+const cw = civIsPersonal(a.key) ? 78 : 58;
+html += '<td class="civ-td" data-amenity="' + a.key + '" style="position:sticky;bottom:0;z-index:4;background:#f1f5f9;font-weight:700;text-align:center;min-width:' + cw + 'px;width:' + cw + 'px">' + (t === '' ? '<span style="color:#cbd5e1">—</span>' : t) + '</td>';
+});
+html += '</tr>';
+foot.innerHTML = html;
+}
+// keep the held columns exactly above their own cells: measure, then set the left offsets
+function civFixSticky() {
+const ths = document.querySelectorAll('#civ-head th');
+if (ths.length < 3) return;
+let left = 0;
+for (let i = 0; i < 3; i++) { civStickyLeft[i] = left; left += ths[i].getBoundingClientRect().width; }
+for (let i = 0; i < 3; i++) {
+ths[i].style.left = civStickyLeft[i] + 'px';
+const body = document.getElementById('civ-body');
+if (body) {
+const rows = body.querySelectorAll('tr');
+for (let r = 0; r < rows.length; r++) {
+const td = rows[r].children[i];
+if (td) td.style.left = civStickyLeft[i] + 'px';
+}
+}
+}
+}
+function renderCivFilterChips() {
+const el = document.getElementById('civ-filters');
+if (!el) return;
+const keys = Object.keys(civFilters).filter(k => civFilters[k]);
+if (!keys.length) { el.innerHTML = '<span class="text-xs text-gray-400">No filter. Tap any column heading to filter.</span>'; return; }
+el.innerHTML = keys.map(k => '<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold">' + escapeHtml(civFilterLabel(k, civFilters[k])) + ' <button onclick="civClearFilter(\'' + k + '\')" class="text-blue-700 hover:text-red-600 font-bold" title="Remove this filter">✕</button></span>').join('')
++ '<button onclick="civClearAllFilters()" class="px-2 py-1 rounded bg-gray-100 text-xs font-semibold">Clear all</button>';
+}
+function renderCivFilterPanel() {
+const el = document.getElementById('civ-filter-panel');
+if (!el) return;
+if (!civOpenFilterCol) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+const col = civOpenFilterCol;
+civFilterOptions = civFilterValues(col);
+const cur = civFilters[col];
+el.classList.remove('hidden');
+el.innerHTML = '<div class="text-xs font-semibold mb-1">Filter by ' + escapeHtml(civColLabel(col)) + '</div>'
++ '<div class="flex flex-wrap gap-1">'
++ civFilterOptions.map((o, i) => '<button onclick="civApplyFilterByIndex(' + i + ')" class="px-2 py-1 rounded border text-xs ' + (cur === o.v ? 'bg-blue-600 text-white border-blue-600' : 'bg-white hover:bg-blue-50') + '">' + escapeHtml(o.label) + '</button>').join('')
++ (cur ? '<button onclick="civApplyFilterByIndex(-1)" class="px-2 py-1 rounded border text-xs bg-white text-red-600">✕ Remove filter</button>' : '')
++ '<button onclick="civOpenFilter(\'' + col + '\')" class="px-2 py-1 rounded border text-xs bg-gray-100">Close</button>'
++ '</div>';
+}
+function civOpenFilter(colKey) {
+civOpenFilterCol = (civOpenFilterCol === colKey) ? null : colKey;
+renderCivFilterPanel();
+}
+function civApplyFilterByIndex(i) {
+const col = civOpenFilterCol;
+if (!col) return;
+if (i < 0) { delete civFilters[col]; }
+else { const o = civFilterOptions[i]; if (!o) return; civFilters[col] = o.v; }
+civOpenFilterCol = null;
+renderCustomInvView();
+}
+function civClearFilter(k) { delete civFilters[k]; if (civOpenFilterCol === k) civOpenFilterCol = null; renderCustomInvView(); }
+function civClearAllFilters() { civFilters = {}; civOpenFilterCol = null; renderCustomInvView(); }
+function civPaintCell(input, val) {
+const td = input.closest('.civ-num');
+if (!td) return;
+td.classList.remove('unset', 'zero');
+if (val === null || val === '') td.classList.add('unset');
+else if (Number(val) === 0) td.classList.add('zero');
+const need = Number(td.getAttribute('data-needed') || 0);
+if (need >= 2) {
+const cov = td.querySelector('.civ-cov');
+if (cov) {
+const have = (val === null || val === '') ? null : Number(val);
+const covered = (have === null) ? null : Math.min(have, need);
+cov.textContent = (have === null ? '0' : String(covered)) + ' of ' + need;
+cov.className = (have !== null && have < need) ? 'civ-cov short' : ((have === null) ? 'civ-cov unset' : 'civ-cov');
+}
+}
+td.classList.remove('saved');
+void td.offsetWidth;
+td.classList.add('saved');
+}
+async function civOnCellChange(input) {
+if (!isAdminSession()) return;
+const roomNo = input.getAttribute('data-room');
+const key = input.getAttribute('data-key');
+const room = roomsData.find(r => r.number === roomNo);
+if (!room) return;
+if (!civApplicableFor(room)[key]) { renderCustomInvView(); return; }
+const info = civRoomValues(room)[key];
+const raw = String(input.value || '').trim();
+if (raw === '' && info && info.source === 'inventory') {
+input.value = String(info.value);
+civPaintCell(input, info.value);
+return;
+}
+let val = null;
+if (raw !== '') {
+const n = Number(raw);
+if (!isFinite(n) || n < 0) {
+alert('Enter 0 or a higher number, or leave the cell empty.');
+input.value = (info && info.value !== null && info.value !== undefined) ? String(info.value) : '';
+return;
+}
+val = Math.round(n);
+input.value = String(val);
+}
+const updates = {};
+let mode = 'custom';
+if (info && info.source === 'inventory') {
+mode = 'inventory';
+const idx = info.index;
+const item = (room.inventory || [])[idx] || {};
+const target = (val === null ? 0 : val);
+if (Number(item.qty) !== target) updates['inventory.' + idx + '.qty'] = target;
+if (val !== null && val > 0 && item.available === false) updates['inventory.' + idx + '.available'] = true;
+} else {
+const custom = Object.assign({}, (room.customInvQty && typeof room.customInvQty === 'object') ? room.customInvQty : {});
+if (val === null) { if (!(key in custom)) { civPaintCell(input, null); return; } delete custom[key]; }
+else { if (Number(custom[key]) === val) { civPaintCell(input, val); return; } custom[key] = val; }
+updates.customInvQty = custom;
+}
+if (!Object.keys(updates).length) { civPaintCell(input, val); return; }
+try {
+await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), updates);
+if (mode === 'inventory') {
+const inv = (room.inventory || []).map(it => Object.assign({}, it));
+if (inv[info.index]) {
+inv[info.index].qty = (val === null ? 0 : val);
+if (val !== null && val > 0 && inv[info.index].available === false) inv[info.index].available = true;
+}
+room.inventory = inv;
+} else {
+const custom = Object.assign({}, (room.customInvQty && typeof room.customInvQty === 'object') ? room.customInvQty : {});
+if (val === null) delete custom[key]; else custom[key] = val;
+room.customInvQty = custom;
+}
+civPaintCell(input, val);
+renderCivFoot(civBuildRows().filter(r => civRowMatches(r)));
+} catch (e) {
+alert('Could not save: ' + e.message);
+input.value = (info && info.value !== null && info.value !== undefined) ? String(info.value) : '';
+}
+}
+function civExportRows() {
+const rows = civBuildRows().filter(r => civRowMatches(r));
+const out = rows.map(r => {
+const o = {};
+CIV_TEXT_COLS.forEach(c => { o[c.label] = r.cells[c.key] || ''; });
+civVisibleCols.forEach(a => {
+if (!r.applicable[a.key]) { o[a.label] = 'N/A'; return; }
+const info = r.vals[a.key];
+o[a.label] = (info && info.value !== null) ? info.value : '';
+});
+return o;
+});
+if (out.length) {
+const totalRow = { Block: 'TOTAL', Cabin: '', 'Room No.': out.length + ' room(s) in view', 'Room type': '', 'Employee Name': '', Department: '', Status: '' };
+civVisibleCols.forEach(a => { totalRow[a.label] = civTotal(rows, a.key); });
+out.push(totalRow);
+}
+return out;
+}
+function downloadCustomInvXlsx() {
+const rows = civExportRows();
+if (!rows.length) { alert('Nothing in view to download.'); return; }
+exportRowsXlsx('custom-inventory-' + new Date().toISOString().slice(0, 10) + '.xlsx', rows, 'Custom Inventory');
+}
+async function civLoadTemplatesThenRender() {
+if (!civTemplatesTried) {
+civTemplatesTried = true;
+await loadInvTemplatesFromDb();
+}
+renderCustomInvView();
+}
+// ===== ADMIN MENU CUSTOMISE (hide / unhide tabs and upload steps) - v2026-12-31.6 =====
+const CUN_TABS = [
+['upload', '📤 Upload Data'],
+['layout', '🏠 Layout'],
+['inventory', '📦 Inventory'],
+['employees', '👥 Employees'],
+['forms', '📋 Forms'],
+['modguest', '⭐ MOD & Guests'],
+['alerts', '🔔 Alerts'],
+['reports', '📊 Reports'],
+['backup', '💾 Backup'],
+['branding', '🎨 Branding']
+];
+const CUN_STEPS = [
+['step1', 'Step 1: Upload Room Structure'],
+['step2', 'Step 2: Upload Employee List']
+];
+const CUN_KEY = 'ha_admin_nav_hidden';
+let cunHidden = [];
+function cunLoad() {
+try {
+const raw = localStorage.getItem(CUN_KEY);
+const arr = raw ? JSON.parse(raw) : [];
+const ok = k => typeof k === 'string' && (CUN_TABS.some(t => 'tab:' + t[0] === k) || CUN_STEPS.some(t => 'up:' + t[0] === k));
+cunHidden = Array.isArray(arr) ? arr.filter(ok) : [];
+} catch (e) { cunHidden = []; }
+return cunHidden;
+}
+function cunSave() {
+try { localStorage.setItem(CUN_KEY, JSON.stringify(cunHidden)); } catch (e) { console.warn('Customise save skipped:', e.message); }
+}
+function cunVisibleTabs() { return CUN_TABS.filter(t => cunHidden.indexOf('tab:' + t[0]) < 0).map(t => t[0]); }
+function cunApply() {
+const dash = document.getElementById('admin-dashboard');
+if (!dash) return;
+CUN_TABS.forEach(t => { const el = document.getElementById('tab-' + t[0]); if (el) el.classList.toggle('hidden', cunHidden.indexOf('tab:' + t[0]) >= 0); });
+CUN_STEPS.forEach(t => { const el = document.getElementById('up-' + t[0]); if (el) el.classList.toggle('hidden', cunHidden.indexOf('up:' + t[0]) >= 0); });
+const extras = document.getElementById('up-extras');
+if (extras) extras.classList.toggle('hidden', !(cunHidden.indexOf('up:step1') >= 0 || cunHidden.indexOf('up:step2') >= 0));
+const extrasBtn = document.getElementById('up-extras-btn');
+if (extrasBtn) extrasBtn.classList.toggle('hidden', cunHidden.indexOf('up:step2') < 0);
+const btn = document.getElementById('tab-customise');
+if (btn) btn.textContent = cunHidden.length ? '⚙ Customise (' + cunHidden.length + ' hidden)' : '⚙ Customise';
+const vis = cunVisibleTabs();
+if (!vis.length) { cunHidden = cunHidden.filter(k => k.indexOf('tab:') !== 0); cunSave(); return cunApply(); }
+const dashHidden = dash.classList.contains('hidden');
+const active = CUN_TABS.map(t => t[0]).find(s => { const p = document.getElementById('admin-' + s); return p && !p.classList.contains('hidden'); });
+if (!dashHidden && (!active || vis.indexOf(active) < 0)) showAdminSection(vis[0]);
+}
+function cunNote(msg) { const n = document.getElementById('cun-note'); if (n) n.textContent = msg || ''; }
+function cunRenderList() {
+const box = document.getElementById('cun-body');
+if (!box) return;
+const row = (key, label) => '<label class="cun-row"><input type="checkbox" data-cun-key="' + key + '"' + (cunHidden.indexOf(key) < 0 ? ' checked' : '') + ' onchange="cunToggle(this.dataset.cunKey, this.checked)"><span>' + label + '</span></label>';
+box.innerHTML = '<p class="cun-sec">Tabs</p>' + CUN_TABS.map(t => row('tab:' + t[0], t[1])).join('')
++ '<p class="cun-sec">Inside Upload Data</p>' + CUN_STEPS.map(t => row('up:' + t[0], t[1])).join('')
++ '<p class="text-[11px] text-gray-400 mt-2">The Activation Codes button stays reachable on the Upload Data tab even when Step 2 is hidden.</p>';
+}
+function cunOpen() { cunLoad(); cunRenderList(); cunNote(''); const m = document.getElementById('cun-modal'); if (m) m.classList.add('show'); }
+function cunClose() { const m = document.getElementById('cun-modal'); if (m) m.classList.remove('show'); }
+function cunToggle(key, on) {
+if (!on && key.indexOf('tab:') === 0) {
+const vis = cunVisibleTabs();
+if (vis.length <= 1 && vis.indexOf(key.slice(4)) >= 0) { cunRenderList(); cunNote('At least one tab has to stay visible, so this one stays on.'); return; }
+}
+if (on) { cunHidden = cunHidden.filter(k => k !== key); }
+else if (cunHidden.indexOf(key) < 0) { cunHidden.push(key); }
+cunSave();
+cunApply();
+cunRenderList();
+cunNote(on ? '' : 'Hidden. Nothing was deleted - tick it again to bring it back.');
+}
+function cunShowAll() { cunHidden = []; cunSave(); cunApply(); cunRenderList(); cunNote('Everything is visible again.'); }
+function cunInit() { cunLoad(); cunApply(); }
 // ===== ADMIN NAV =====
 function showAdminSection(section) {
 ['upload','layout','inventory','employees','forms','modguest','alerts','reports','backup','branding'].forEach(s => {
@@ -3406,11 +4238,15 @@ rows.push(['Department', ci.dept], ['Designation', ci.designation],
 ['Room No.', ciRoomNo(ci)], ['Room Type', ciRoomType(ci)], ['Check-In Date', ci.checkin_date], ['Date of Joining', ci.doj], ['Govt ID Number', ci.govt_id],
 ['ID Expiry Date', ci.id_expiry], ['Gender', ci.gender], ['Nationality', ci.country], ['Date of Birth', ci.dob],
 ['Mobile', ci.mobile], ['Email', ci.email], ['Emergency Contact', (ci.emerg_name || '') + ' / ' + (ci.emerg_num || '')]);
+const adminRoom = roomsData.find(r => r.number === ciRoomNo(ci));
+const adminMergedList = mergeChecklistWithSigned(roomCheckinListItems(adminRoom), ci.checklist);
+const adminListNote = checklistUpdateNote(adminRoom && adminRoom.checkinListUpdatedAt, ci.timestamp, adminMergedList.removed, false, adminMergedList.items.some(it => it.recorded === false));
 document.getElementById('checkin-admin-view-body').innerHTML = `
 <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">${rows.map(r => `<div class="bg-gray-50 border rounded p-2"><span class="block text-xs text-gray-500">${r[0]}</span><strong>${escapeHtml(r[1] || '—')}</strong></div>`).join('')}</div>
 <h4 class="font-semibold mt-4 mb-2">Amenities Checklist</h4>
+${checklistNoteHtml(adminListNote)}
 <table class="w-full text-sm border"><thead class="bg-gray-100"><tr><th class="p-2 border w-12">#</th><th class="p-2 border text-left">Amenity</th><th class="p-2 border w-24">Present</th><th class="p-2 border text-left">Remarks</th></tr></thead>
-<tbody>${(ci.checklist || []).map((it, i) => `<tr><td class="p-2 border text-center">${i + 1}</td><td class="p-2 border">${escapeHtml(it.name)}</td><td class="p-2 border text-center">${it.present ? '✓' : '✗'}</td><td class="p-2 border">${escapeHtml(it.remarks || '')}</td></tr>`).join('')}</tbody></table>
+<tbody>${checklistRowsHtml(adminMergedList.items)}</tbody></table>
 ${idCopyBlockHtml(ci)}
 <div class="mt-3">${ci.signatureUrl ? `<img src="${ci.signatureUrl}" class="h-24 border rounded bg-white p-1" alt="signature">` : '<p class="text-xs text-red-500">No signature stored</p>'}
 <p class="text-xs text-gray-500 mt-1">Submitted ${String(ci.timestamp || '').slice(0, 16).replace('T', ' ')}</p></div>
@@ -3549,12 +4385,26 @@ if ((r.occupants || []).length && !(r.inventory || []).length) {
 alerts.push({ level: '🟡 MISSING', type: 'Room without inventory', who: 'Room ' + r.number, dept: '', idNo: '', expiry: '', room: r.number, detail: 'Occupied but no inventory list', empId: '' });
 }
 });
-alerts.forEach(a => { a.key = [a.type, a.who, a.room].join('|'); });
+alerts.forEach(a => {
+a.empType = a.empId ? (alertGroupOf((employeesData.find(e => e.id === a.empId) || {}).employmentType)) : '';
+a.key = [a.type, a.who, a.room].join('|');
+});
 return alerts;
+}
+// employment group of an alert: Onroll / Casual / '' (not in either group)
+function alertGroupOf(empType) {
+const t = String(empType || '').toLowerCase().replace(/[^a-z]/g, '');
+if (t === 'casual') return 'Casual';
+if (t === 'onroll') return 'Onroll';
+return '';
+}
+function alertsInGroup(list) {
+if (!alertGroup) return list;
+return list.filter(a => a.empType === alertGroup);
 }
 function alertsVisible() { return computeAlerts().filter(a => !alertDismissals.includes(a.key)); }
 function alertsFilteredSorted() {
-let list = alertsVisible();
+let list = alertsInGroup(alertsVisible());
 list = list.filter(a => (!alertFilterLevel || a.level === alertFilterLevel) && (!alertFilterType || a.type === alertFilterType));
 const sortMode = document.getElementById('alert-sort')?.value || 'level';
 list.sort((a, b) => {
@@ -3569,28 +4419,42 @@ return ((ALERT_LEVEL_ORDER[a.level] ?? 9) - (ALERT_LEVEL_ORDER[b.level] ?? 9)) |
 });
 return list;
 }
+function setAlertGroup(value) {
+alertGroup = (alertGroup === value ? '' : value);
+renderAlerts();
+}
 function setAlertFilter(kind, value) {
 if (kind === 'level') alertFilterLevel = (alertFilterLevel === value ? '' : value);
 else if (kind === 'type') { const v = decodeURIComponent(value); alertFilterType = (alertFilterType === v ? '' : v); }
-else { alertFilterLevel = ''; alertFilterType = ''; }
+else { alertFilterLevel = ''; alertFilterType = ''; alertGroup = ''; }
 renderAlerts();
 }
 function renderAlerts() {
 const levelChips = document.getElementById('alert-level-chips');
 const typeChips = document.getElementById('alert-type-chips');
+const groupChips = document.getElementById('alert-group-chips');
 if (!levelChips || !typeChips) return;
 const all = alertsVisible();
+const groupCounts = { '': all.length, Onroll: 0, Casual: 0 };
+all.forEach(a => { if (a.empType === 'Onroll') groupCounts.Onroll++; else if (a.empType === 'Casual') groupCounts.Casual++; });
+if (groupChips) groupChips.innerHTML = [['', 'All'], ['Onroll', 'On-Roll'], ['Casual', 'Casual']].map(([v, label]) =>
+`<button onclick="setAlertGroup('${v}')" class="chip ${alertGroup === v ? 'active' : ''}" aria-pressed="${alertGroup === v}">${label} (${groupCounts[v]})</button>`).join('');
+const inGroup = alertsInGroup(all);
 const lvlCounts = {}, typeCounts = {};
-all.forEach(a => { lvlCounts[a.level] = (lvlCounts[a.level] || 0) + 1; typeCounts[a.type] = (typeCounts[a.type] || 0) + 1; });
-levelChips.innerHTML = `<button onclick="setAlertFilter('level','')" class="chip ${!alertFilterLevel ? 'active' : ''}">ALL (${all.length})</button>` +
+inGroup.forEach(a => { lvlCounts[a.level] = (lvlCounts[a.level] || 0) + 1; typeCounts[a.type] = (typeCounts[a.type] || 0) + 1; });
+levelChips.innerHTML = `<button onclick="setAlertFilter('level','')" class="chip ${!alertFilterLevel ? 'active' : ''}">ALL (${inGroup.length})</button>` +
 Object.keys(lvlCounts).sort((x, y) => (ALERT_LEVEL_ORDER[x] ?? 9) - (ALERT_LEVEL_ORDER[y] ?? 9)).map(k => `<button onclick="setAlertFilter('level','${k}')" class="chip ${alertFilterLevel === k ? 'active' : ''}">${k}: ${lvlCounts[k]}</button>`).join('');
 typeChips.innerHTML = Object.keys(typeCounts).sort().map(k => `<button onclick="setAlertFilter('type','${encodeURIComponent(k)}')" class="chip ${alertFilterType === k ? 'active' : ''}">${escapeHtml(k)}: ${typeCounts[k]}</button>`).join('') || '<span class="text-xs text-green-600 font-semibold">✓ No alerts — everything looks good</span>';
 const list = alertsFilteredSorted();
 const note = document.getElementById('alert-filter-note');
 if (note) {
-if (alertFilterLevel || alertFilterType) {
+const activeNames = [];
+if (alertGroup) activeNames.push(alertGroup === 'Onroll' ? 'On-Roll' : 'Casual');
+if (alertFilterLevel) activeNames.push(alertFilterLevel);
+if (alertFilterType) activeNames.push(alertFilterType);
+if (activeNames.length) {
 note.classList.remove('hidden');
-note.innerHTML = `Filter active: <strong>${escapeHtml(alertFilterLevel || '')}${alertFilterLevel && alertFilterType ? ' / ' : ''}${escapeHtml(alertFilterType || '')}</strong> — showing ${list.length} of ${all.length} alerts. <button onclick="setAlertFilter('clear','')" class="text-blue-600 underline font-semibold">clear filter</button>`;
+note.innerHTML = `Filter active: <strong>${escapeHtml(activeNames.join(' / '))}</strong> | showing ${list.length} of ${all.length} alerts. <button onclick="setAlertFilter('clear','')" class="text-blue-600 underline font-semibold">clear filter</button>`;
 } else note.classList.add('hidden');
 }
 const tbody = document.getElementById('alerts-body');
@@ -4213,9 +5077,14 @@ const o = room.occupants?.[i];
 html += `<div class="p-3 border rounded flex justify-between items-center"><span><strong>Bed ${i+1}:</strong> ${o||'<span class="text-green-600">Vacant</span>'}</span>${o?'':`<button onclick="openAllocateModal('${room.number}')" class="text-blue-500 text-sm font-semibold">Allocate</button>`}</div>`;
 }
 html += `</div>`;
-if (room.inventory && room.inventory.length) {
-html += `<h4 class="font-semibold mt-4 mb-2">Inventory</h4><ul class="list-disc pl-5 text-sm text-gray-600">${room.inventory.map(it=>`<li>${it.name} × ${it.qty||1} ${it.available===false?'<span class="text-red-500">(not available)</span>':''}</li>`).join('')}</ul>`;
-}
+const roomInItems = roomCheckinListItems(room) || [];
+const roomOutItems = roomCheckoutListItems(room) || [];
+const listUl = (items) => items.length ? `<ul class="list-disc pl-5 text-sm text-gray-600">${items.map(it=>`<li>${escapeHtml(it.name)} × ${it.qty||1} ${it.available===false?'<span class="text-red-500">(not available)</span>':''}</li>`).join('')}</ul>` : '<p class="text-sm text-gray-500 italic">No items yet.</p>';
+const whenIn = room.checkinListUpdatedAt ? ` <span class="text-xs font-normal text-gray-500">(updated ${fmtListTime(room.checkinListUpdatedAt)})</span>` : '';
+const whenOut = room.checkoutListUpdatedAt ? ` <span class="text-xs font-normal text-gray-500">(updated ${fmtListTime(room.checkoutListUpdatedAt)})</span>` : ' <span class="text-xs font-normal text-gray-500">(follows the check-in list)</span>';
+html += `<h4 class="font-semibold mt-4 mb-2">Check-In Checklist${whenIn}</h4>${listUl(roomInItems)}
+<h4 class="font-semibold mt-4 mb-2">Check-Out Checklist${whenOut}</h4>${listUl(roomOutItems)}
+<button onclick="openRoomChecklistEditorFromRoom('${room.number}')" class="mt-3 px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">✏️ Edit Checklists</button>`;
 document.getElementById('room-detail-content').innerHTML = html;
 document.getElementById('room-modal').classList.add('show');
 }
@@ -4253,6 +5122,7 @@ renderBlockTabs(); renderBlockSummary(); renderRooms(); renderUploadPreview(); u
 if (!document.getElementById('admin-alerts').classList.contains('hidden')) renderAlerts();
 if (!document.getElementById('admin-forms').classList.contains('hidden')) { populateFormsFilters(); renderFormsTable(); }
 if (!document.getElementById('admin-inventory').classList.contains('hidden') && invTab === 'records') renderRecTable();
+if (!document.getElementById('admin-inventory').classList.contains('hidden') && invTab === 'custom' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#civ-body'))) renderCustomInvView();
 } else if (currentUser?.role === 'employee') {
 loadMODRoomDropdown();
 if (!document.getElementById('emp-checkin').classList.contains('hidden')) renderCheckInMode();
@@ -4263,6 +5133,7 @@ if (currentUser?.role === 'admin') {
 window.fb.onSnapshot(window.fb.collection(window.fb.db, 'employees'), (snapshot) => {
 employeesData = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
 renderEmpTable(); renderUploadPreview(); updateStats();
+if (!document.getElementById('admin-inventory').classList.contains('hidden') && invTab === 'custom') renderCustomInvView();
 if (!document.getElementById('admin-alerts').classList.contains('hidden')) renderAlerts();
 if (!document.getElementById('admin-forms').classList.contains('hidden')) renderFormsTable();
 }, (err) => console.warn('employees listener:', err.message));
