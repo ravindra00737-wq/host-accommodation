@@ -5,6 +5,7 @@
 <!-- BUILD v2027-01-01.1 : v2026-12-31.6 + Archive instead of Delete for EMPLOYEES and ROOMS (records are not deleted: archived/archivedAt/archivedBy are saved, they drop out of every list, count, picker and report exactly as if removed, an Archived view in Employees and in Inventory lists them with who/when and a Restore button, an archived employee cannot sign in, an archived room cannot be allocated, records without the flag behave exactly as before) -->
 <!-- BUILD v2027-01-01.2 : v2027-01-01.1 + the room profile now shows Previous Residents (room history) built from the check-out records, so past and future check-outs appear with their dates; check-out itself is unchanged -->
 <!-- BUILD v2027-01-01.3 : v2027-01-01.2 + admin Check-Out History tab (one line per check-out: room, block, cabin, employee, code, department, check-in date, check-out date, reason; newest first; search, block and room filters, row count, Excel of what is showing) read from the existing check-out records, no new collection and no writes -->
+<!-- BUILD v2027-01-02.1 : v2027-01-01.3 + Inventory Custom View Save button (typed numbers are held on screen until Save is pressed, Save writes every changed number for every room in one batch, then shows "Saved - N numbers updated"; Cancel throws the changes away; nothing else on the page changed) -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -109,6 +110,18 @@ if (el) el.innerHTML = '<div style="margin:16px;padding:20px;max-width:640px;tex
 .civ-na { padding: 4px 8px; text-align: center; color: #cbd5e1; background: #f8fafc; font-size: 11px; letter-spacing: .02em; }
 @keyframes civSaved { from { background: #bbf7d0; } to { background: #fff; } }
 .civ-foot td { border-top: 2px solid #cbd5e1; }
+/* ===== Custom inventory view: Save bar (v2027-01-02.1) ===== */
+.civ-savebtn { padding: 6px 16px; border-radius: 6px; font-size: 12px; font-weight: 700; border: 1px solid transparent; cursor: pointer; line-height: 1.2; }
+.civ-savebtn:disabled { cursor: not-allowed; opacity: .55; }
+.civ-savebtn-main { background: #2563eb; color: #fff; }
+.civ-savebtn-main:not(:disabled):hover { background: #1d4ed8; }
+.civ-savebtn-ghost { background: #fff; color: #334155; border-color: #cbd5e1; }
+.civ-savebtn-ghost:not(:disabled):hover { background: #f1f5f9; }
+.civ-msg { font-size: 12px; font-weight: 600; }
+.civ-msg.ok { color: #15803d; }
+.civ-msg.err { color: #b91c1c; }
+.civ-msg.wait { color: #475569; }
+.civ-num.dirty { background: #fffbeb; box-shadow: inset 0 0 0 2px #f59e0b; }
 .civ-edge { box-shadow: 7px 0 7px -7px rgba(15,23,42,.45); }
 .chip { border: 1px solid #334155; padding: 6px 14px; border-radius: 4px; font-size: 12px; font-weight: 600; letter-spacing: .5px; background: #fff; cursor: pointer; }
 .chip.active { background: #2563eb; border-color: #2563eb; color: #fff; }
@@ -888,7 +901,10 @@ I have read and agree to abide by all accommodation rules.
 <h4 class="font-semibold text-sm">📊 Custom Inventory View</h4>
 <span id="civ-count" class="text-xs text-gray-500"></span>
 </div>
-<div class="flex gap-2 flex-wrap">
+<div class="flex gap-2 flex-wrap items-center">
+<span id="civ-save-msg" class="civ-msg mr-1"></span>
+<button type="button" id="civ-save-btn" onclick="civSavePending()" class="civ-savebtn civ-savebtn-main" disabled>💾 Save</button>
+<button type="button" id="civ-cancel-btn" onclick="civCancelPending()" class="civ-savebtn civ-savebtn-ghost" disabled>↺ Cancel</button>
 <button onclick="renderCustomInvView()" class="px-3 py-1.5 bg-gray-200 text-gray-700 rounded text-xs hover:bg-gray-300">🔄 Refresh</button>
 <button onclick="downloadCustomInvXlsx()" class="px-3 py-1.5 bg-green-600 text-white rounded text-xs hover:bg-green-700">⬇ Download Excel</button>
 </div>
@@ -896,7 +912,7 @@ I have read and agree to abide by all accommodation rules.
 <div id="civ-filters" class="flex flex-wrap gap-2 items-center mt-2"></div>
 <div id="civ-filter-panel" class="hidden mt-2 p-2 border rounded bg-blue-50"></div>
 <p id="civ-source" class="text-[11px] text-gray-500 mt-1"></p>
-<p class="text-[11px] text-gray-500 mt-2">Tap a column heading to filter — filters combine. Type a number in an item cell: 0 means none, empty means not recorded. The totals for the rooms in view are pinned at the bottom.</p>
+<p class="text-[11px] text-gray-500 mt-2">Tap a column heading to filter — filters combine. Type a number in an item cell: 0 means none, empty means not recorded. Press Save to store the numbers, or Cancel to throw the changes away. The totals for the rooms in view are pinned at the bottom.</p>
 </div>
 <div class="civ-wrap">
 <table class="civ-table">
@@ -2008,7 +2024,7 @@ function isAdminSession() { return !!currentUser && currentUser.role === 'admin'
 
 // ===== INIT =====
 window.addEventListener('DOMContentLoaded', () => {
-console.log('%cHOST APP BUILD v2027-01-01.3', 'background:#2563eb;color:#fff;padding:2px 8px;border-radius:4px;font-weight:bold');
+console.log('%cHOST APP BUILD v2027-01-02.1', 'background:#2563eb;color:#fff;padding:2px 8px;border-radius:4px;font-weight:bold');
 fillCountrySelect(document.getElementById('checkin-country'), '');
 const checkFirebase = setInterval(() => {
 if (window.fb && window.fb.onAuthStateChanged) {
@@ -3637,6 +3653,9 @@ let civFilterOptions = [];
 let civVisibleCols = [];
 let civExtraLabels = {};
 let civTemplatesTried = false;
+let civPending = {};        // typed but not yet saved: docId + separator + item key -> { docId, roomNo, key, val }
+let civSaving = false;
+let civMsgTimer = null;
 function escapeAttr(s) { return escapeHtml(s == null ? '' : s).replace(/"/g, '&quot;'); }
 function civNormName(s) {
 return String(s == null ? '' : s).toLowerCase()
@@ -3735,8 +3754,30 @@ out[k] = { value: Number(v), source: 'custom', index: -1, item: null };
 });
 return out;
 }
+function civDocIdOf(room) { return String((room && (room.id || room.number)) || ''); }
+function civPendingKey(docId, key) { return docId + '\u0001' + key; }
+function civPendingGet(room, key) { return civPending[civPendingKey(civDocIdOf(room), key)] || null; }
+function civPendingCount() { return Object.keys(civPending).length; }
+function civRoomByNo(roomNo) {
+const want = String(roomNo == null ? '' : roomNo);
+return roomsData.find(r => String(r.number == null ? '' : r.number) === want) || null;
+}
+// the numbers not saved yet, laid over the saved ones, so totals, filters and Excel match the screen
+function civApplyPending(rows) {
+rows.forEach(r => {
+const docId = civDocIdOf(r.room);
+for (const pk in civPending) {
+const p = civPending[pk];
+if (!p || p.docId !== docId) continue;
+const cur = r.vals[p.key] || null;
+if (p.val === null) { delete r.vals[p.key]; continue; }
+r.vals[p.key] = { value: p.val, source: (cur ? cur.source : 'custom'), index: (cur ? cur.index : -1), item: (cur ? cur.item : null) };
+}
+});
+return rows;
+}
 function civBuildRows() {
-return sortRooms(roomsData.slice()).map(room => ({
+return civApplyPending(sortRooms(roomsData.slice()).map(room => ({
 room: room,
 roomNo: room.number,
 cells: {
@@ -3751,7 +3792,7 @@ status: civStatusOf(room)
 vals: civRoomValues(room),
 applicable: civApplicableFor(room),
 needed: civNeededFor(room)
-}));
+})));
 }
 // columns = every item that at least one room in view is asked for
 function civColumns(rows) {
@@ -3840,6 +3881,7 @@ renderCivFilterPanel();
 renderCivSourceHint();
 const cnt = document.getElementById('civ-count');
 if (cnt) cnt.textContent = visible.length + ' of ' + all.length + ' room(s) in view';
+civUpdateSaveBar();
 }
 function renderCivSourceHint() {
 const el = document.getElementById('civ-source');
@@ -3883,9 +3925,10 @@ html += '<td class="civ-na" data-amenity="' + a.key + '" title="This room type d
 return;
 }
 const info = r.vals[a.key];
+const pend = civPendingGet(r.room, a.key);
 const val = info ? info.value : null;
-const na = !!(info && info.item && info.item.available === false);
-const cls = 'civ-num' + (val === null ? ' unset' : (Number(val) === 0 ? ' zero' : '')) + (na ? ' na' : '');
+const na = !!(info && info.item && info.item.available === false) && !(pend && pend.val !== null && Number(pend.val) > 0);
+const cls = 'civ-num' + (val === null ? ' unset' : (Number(val) === 0 ? ' zero' : '')) + (na ? ' na' : '') + (pend ? ' dirty' : '');
 const shown = (val === null) ? '' : String(val);
 const tip = na ? 'Marked not available in the room checklist' : ((val === null) ? 'Not recorded' : '');
 const need = civIsPersonal(a.key) ? (r.needed || 0) : 0;
@@ -3985,15 +4028,16 @@ cov.textContent = (have === null ? '0' : String(covered)) + ' of ' + need;
 cov.className = (have !== null && have < need) ? 'civ-cov short' : ((have === null) ? 'civ-cov unset' : 'civ-cov');
 }
 }
-td.classList.remove('saved');
-void td.offsetWidth;
-td.classList.add('saved');
 }
-async function civOnCellChange(input) {
+function civMarkDirty(input, on) {
+const td = (input && input.closest) ? input.closest('.civ-num') : null;
+if (td) td.classList.toggle('dirty', !!on);
+}
+function civOnCellChange(input) {
 if (!isAdminSession()) return;
 const roomNo = input.getAttribute('data-room');
 const key = input.getAttribute('data-key');
-const room = roomsData.find(r => r.number === roomNo);
+const room = civRoomByNo(roomNo);
 if (!room) return;
 if (!civApplicableFor(room)[key]) { renderCustomInvView(); return; }
 const info = civRoomValues(room)[key];
@@ -4014,42 +4058,148 @@ return;
 val = Math.round(n);
 input.value = String(val);
 }
-const updates = {};
-let mode = 'custom';
-if (info && info.source === 'inventory') {
-mode = 'inventory';
-const idx = info.index;
-const item = (room.inventory || [])[idx] || {};
-const target = (val === null ? 0 : val);
-if (Number(item.qty) !== target) updates['inventory.' + idx + '.qty'] = target;
-if (val !== null && val > 0 && item.available === false) updates['inventory.' + idx + '.available'] = true;
-} else {
-const custom = Object.assign({}, (room.customInvQty && typeof room.customInvQty === 'object') ? room.customInvQty : {});
-if (val === null) { if (!(key in custom)) { civPaintCell(input, null); return; } delete custom[key]; }
-else { if (Number(custom[key]) === val) { civPaintCell(input, val); return; } custom[key] = val; }
-updates.customInvQty = custom;
-}
-if (!Object.keys(updates).length) { civPaintCell(input, val); return; }
-try {
-await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), updates);
-if (mode === 'inventory') {
-const inv = (room.inventory || []).map(it => Object.assign({}, it));
-if (inv[info.index]) {
-inv[info.index].qty = (val === null ? 0 : val);
-if (val !== null && val > 0 && inv[info.index].available === false) inv[info.index].available = true;
-}
-room.inventory = inv;
-} else {
-const custom = Object.assign({}, (room.customInvQty && typeof room.customInvQty === 'object') ? room.customInvQty : {});
-if (val === null) delete custom[key]; else custom[key] = val;
-room.customInvQty = custom;
-}
+const docId = civDocIdOf(room);
+const pk = civPendingKey(docId, key);
+const savedVal = (info && info.value !== null && info.value !== undefined) ? Number(info.value) : null;
+if (val === savedVal) delete civPending[pk];
+else civPending[pk] = { docId: docId, roomNo: roomNo, key: key, val: val };
 civPaintCell(input, val);
+civMarkDirty(input, !!civPending[pk]);
 renderCivFoot(civBuildRows().filter(r => civRowMatches(r)));
-} catch (e) {
-alert('Could not save: ' + e.message);
-input.value = (info && info.value !== null && info.value !== undefined) ? String(info.value) : '';
+civUpdateSaveBar();
+if (civPending[pk]) civSetMsg('Not saved yet - press Save.', 'wait');
 }
+function civSetMsg(text, kind) {
+const el = document.getElementById('civ-save-msg');
+if (!el) return;
+el.textContent = text || '';
+el.className = 'civ-msg mr-1' + (kind === 'err' ? ' err' : (kind === 'ok' ? ' ok' : (kind === 'wait' ? ' wait' : '')));
+if (civMsgTimer) { clearTimeout(civMsgTimer); civMsgTimer = null; }
+}
+function civUpdateSaveBar() {
+const n = civPendingCount();
+const btn = document.getElementById('civ-save-btn');
+const cancel = document.getElementById('civ-cancel-btn');
+if (btn) {
+btn.disabled = civSaving || !n;
+btn.textContent = civSaving ? 'Saving…' : (n ? '💾 Save (' + n + ')' : '💾 Save');
+}
+if (cancel) cancel.disabled = civSaving || !n;
+}
+// anything typed in a visible cell that the change event missed is picked up before saving
+function civHarvestCells() {
+const body = document.getElementById('civ-body');
+if (!body || !body.querySelectorAll) return;
+const inputs = body.querySelectorAll('input[data-room][data-key]');
+for (let i = 0; i < inputs.length; i++) {
+const input = inputs[i];
+const roomNo = input.getAttribute('data-room');
+const key = input.getAttribute('data-key');
+const room = civRoomByNo(roomNo);
+if (!room) continue;
+if (!civApplicableFor(room)[key]) continue;
+const info = civRoomValues(room)[key];
+const raw = String(input.value || '').trim();
+if (raw === '' && info && info.source === 'inventory') continue;
+let val = null;
+if (raw !== '') {
+const n = Number(raw);
+if (!isFinite(n) || n < 0) continue;
+val = Math.round(n);
+}
+const docId = civDocIdOf(room);
+const pk = civPendingKey(docId, key);
+const savedVal = (info && info.value !== null && info.value !== undefined) ? Number(info.value) : null;
+if (val === savedVal) delete civPending[pk];
+else civPending[pk] = { docId: docId, roomNo: roomNo, key: key, val: val };
+}
+}
+// one batch for every changed number on every room; the screen only changes once Firestore has it
+async function civSavePending() {
+if (civSaving) return;
+civHarvestCells();
+const keys = Object.keys(civPending);
+if (!keys.length) { civSetMsg('No changes to save.', ''); return; }
+civSaving = true;
+civUpdateSaveBar();
+civSetMsg('Saving…', 'wait');
+const byDoc = {};
+let sent = 0;
+keys.forEach(pk => {
+const p = civPending[pk];
+if (!p) return;
+const room = roomsData.find(r => civDocIdOf(r) === p.docId);
+if (!room) return;
+const info = civRoomValues(room)[p.key];
+const entry = byDoc[p.docId] || (byDoc[p.docId] = {
+room: room,
+updates: {},
+custom: Object.assign({}, (room.customInvQty && typeof room.customInvQty === 'object') ? room.customInvQty : {}),
+customTouched: false,
+inv: null
+});
+if (info && info.source === 'inventory') {
+if (!entry.inv) entry.inv = (room.inventory || []).map(it => Object.assign({}, it));
+const idx = info.index;
+const target = (p.val === null ? 0 : p.val);
+entry.updates['inventory.' + idx + '.qty'] = target;
+if (entry.inv[idx]) {
+entry.inv[idx].qty = target;
+if (p.val !== null && p.val > 0 && entry.inv[idx].available === false) {
+entry.inv[idx].available = true;
+entry.updates['inventory.' + idx + '.available'] = true;
+}
+}
+} else {
+if (p.val === null) delete entry.custom[p.key]; else entry.custom[p.key] = p.val;
+entry.customTouched = true;
+}
+sent++;
+});
+const docs = Object.keys(byDoc);
+if (!docs.length) {
+civSaving = false;
+civPending = {};
+civSetMsg('Nothing to save - those rooms are no longer in the list.', 'err');
+civUpdateSaveBar();
+return;
+}
+try {
+const batch = window.fb.writeBatch(window.fb.db);
+docs.forEach(d => {
+const e = byDoc[d];
+if (e.customTouched) e.updates.customInvQty = e.custom;
+batch.update(window.fb.doc(window.fb.db, 'rooms', d), e.updates);
+});
+await batch.commit();
+docs.forEach(d => {
+const e = byDoc[d];
+if (e.inv) e.room.inventory = e.inv;
+if (e.customTouched) e.room.customInvQty = e.custom;
+});
+civPending = {};
+civSaving = false;
+civSetMsg('Saved - ' + sent + ' number' + (sent === 1 ? '' : 's') + ' updated.', 'ok');
+renderCustomInvView();
+civUpdateSaveBar();
+} catch (err) {
+civSaving = false;
+civUpdateSaveBar();
+const code = String((err && (err.code || err.name)) || '');
+let msg = 'Could not save: ' + ((err && err.message) || 'unknown error');
+if (code.indexOf('permission-denied') >= 0) msg = 'Firestore refused the save (permission-denied). The published rules must allow the admin to update rooms. Nothing was saved - your numbers are still on screen, press Save again after the rule is fixed.';
+else if (code.indexOf('unavailable') >= 0) msg = 'Could not save: no connection to the database. Check the internet and press Save again. Nothing was saved.';
+civSetMsg(msg, 'err');
+console.warn('Custom view save failed:', code, (err && err.message) || err);
+}
+}
+function civCancelPending() {
+if (civSaving) return;
+const n = civPendingCount();
+civPending = {};
+civSetMsg(n ? 'Changes cancelled - nothing was saved.' : 'No changes to cancel.', '');
+renderCustomInvView();
+civUpdateSaveBar();
 }
 function civExportRows() {
 const rows = civBuildRows().filter(r => civRowMatches(r));
@@ -4082,6 +4232,10 @@ await loadInvTemplatesFromDb();
 }
 renderCustomInvView();
 }
+// a refresh or a closed tab must not throw away typed numbers that were never saved
+window.addEventListener('beforeunload', function (e) {
+if (civPendingCount() > 0) { e.preventDefault(); e.returnValue = ''; return ''; }
+});
 // ===== ADMIN MENU CUSTOMISE (hide / unhide tabs and upload steps) - v2026-12-31.6 =====
 const CUN_TABS = [
 ['upload', '📤 Upload Data'],
