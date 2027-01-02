@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <!-- BUILD v2026-12-31.6 : FULL file + alerts grouping/filter/sort + employment-group filter on Alerts (All / On-Roll / Casual) + mandatory fields + nationality list + casual-no-code + 2-line pdf header + single signature all pages + Iqama/National ID copy upload (JPG/PNG, resized in browser, no Firebase Storage) + per-employee "ID copy required" switch + ID Expiry Date required + admin-editable check-in / check-out checklists (per room, applies to signed forms, update note) + custom inventory spreadsheet view (items per room type from the saved Single/Sharing checklist, editable quantity per room per item, header filters, pinned totals row, Excel download, per-occupant coverage on personal items in sharing rooms) + admin menu customise (hide/unhide the top tabs and the two upload steps, saved in the browser only, Show all to restore) -->
+<!-- BUILD v2027-01-01.1 : v2026-12-31.6 + Archive instead of Delete for EMPLOYEES and ROOMS (records are not deleted: archived/archivedAt/archivedBy are saved, they drop out of every list, count, picker and report exactly as if removed, an Archived view in Employees and in Inventory lists them with who/when and a Restore button, an archived employee cannot sign in, an archived room cannot be allocated, records without the flag behave exactly as before) -->
+<!-- BUILD v2027-01-01.2 : v2027-01-01.1 + the room profile now shows Previous Residents (room history) built from the check-out records, so past and future check-outs appear with their dates; check-out itself is unchanged -->
+<!-- BUILD v2027-01-01.3 : v2027-01-01.2 + admin Check-Out History tab (one line per check-out: room, block, cabin, employee, code, department, check-in date, check-out date, reason; newest first; search, block and room filters, row count, Excel of what is showing) read from the existing check-out records, no new collection and no writes -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -700,6 +703,7 @@ I have read and agree to abide by all accommodation rules.
 <button onclick="showAdminSection('forms')" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-500" id="tab-forms">📋 Forms</button>
 <button onclick="showAdminSection('modguest')" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-500" id="tab-modguest">⭐ MOD & Guests</button>
 <button onclick="showAdminSection('alerts')" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-500" id="tab-alerts">🔔 Alerts</button>
+<button onclick="showAdminSection('checkouthistory')" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-500" id="tab-checkouthistory">🧾 Check-Out History</button>
 <button onclick="showAdminSection('reports')" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-500" id="tab-reports">📊 Reports</button>
 <button onclick="showAdminSection('backup')" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-500" id="tab-backup">💾 Backup</button>
 <button onclick="showAdminSection('branding')" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-500" id="tab-branding">🎨 Branding</button>
@@ -799,7 +803,10 @@ I have read and agree to abide by all accommodation rules.
 </div>
 <!-- INVENTORY (2 TABS: MANAGEMENT + RECORD KEEPING) -->
 <div id="admin-inventory" class="hidden fade-in">
-<h3 class="text-lg font-bold mb-4">📦 Room Amenities / Inventory Management</h3>
+<div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+<h3 class="text-lg font-bold">📦 Room Amenities / Inventory Management</h3>
+<button onclick="openArchivedRooms()" id="archived-room-btn" class="px-3 py-2 bg-gray-100 border border-gray-300 text-gray-700 text-xs rounded hover:bg-gray-200" title="Records kept in the database">🗄 Archived Rooms (0)</button>
+</div>
 <div class="flex border-b mb-4 overflow-x-auto">
 <button onclick="showInvTab('manage')" id="invtab-manage" class="px-4 py-2 text-sm font-medium whitespace-nowrap tab-active">📦 Inventory Management (bulk assign)</button>
 <button onclick="showInvTab('records')" id="invtab-records" class="px-4 py-2 text-sm font-medium whitespace-nowrap text-gray-500">🗂 Record Keeping (view / edit per room + reports)</button>
@@ -904,7 +911,10 @@ I have read and agree to abide by all accommodation rules.
 <div id="admin-employees" class="hidden fade-in">
 <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
 <h3 class="text-lg font-bold">Employee Profiles</h3>
+<div class="flex items-center gap-2">
+<button onclick="openArchivedEmployees()" id="archived-emp-btn" class="px-3 py-2 bg-gray-100 border border-gray-300 text-gray-700 text-xs rounded hover:bg-gray-200" title="Records kept in the database">🗄 Archived (0)</button>
 <button onclick="openAdminCreateProfile()" class="px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700">+ Create Profile</button>
+</div>
 </div>
 <div class="flex gap-2 mb-3 flex-wrap">
 <button onclick="setEmpStatusTab('all')" id="emptab-all" class="block-tab active">All</button>
@@ -1011,6 +1021,27 @@ I have read and agree to abide by all accommodation rules.
 <table class="w-full text-sm text-left">
 <thead class="bg-gray-50 text-gray-600 uppercase text-xs"><tr><th class="p-2">Level</th><th class="p-2">Alert</th><th class="p-2">Employee / Room</th><th class="p-2">Department</th><th class="p-2">Govt ID No.</th><th class="p-2">Expiry Date</th><th class="p-2">Room</th><th class="p-2">Detail</th><th class="p-2">Action</th></tr></thead>
 <tbody id="alerts-body"><tr><td colspan="9" class="p-4 text-center text-gray-500 italic">No alerts</td></tr></tbody>
+</table>
+</div>
+</div>
+<!-- CHECK-OUT HISTORY (one line per check-out, read from the check-out records) -->
+<div id="admin-checkouthistory" class="hidden fade-in">
+<div class="flex justify-between items-center mb-2 flex-wrap gap-2">
+<h3 class="text-lg font-bold">🧾 Check-Out History</h3>
+<span id="coh-count" class="text-sm text-gray-600"></span>
+</div>
+<p class="text-xs text-gray-500 mb-3">One line per check-out, newest first. Read from the check-out records the page already keeps; nothing here changes any data.</p>
+<div class="flex flex-wrap gap-3 mb-3 items-end">
+<div><label class="block text-xs font-semibold mb-1">Search</label><input id="coh-search" oninput="renderCheckOutHistory()" placeholder="Name, code or room" class="px-3 py-2 border rounded text-sm"></div>
+<div><label class="block text-xs font-semibold mb-1">Block</label><select id="coh-block" onchange="onCohBlockChange()" class="px-3 py-2 border rounded text-sm"><option value="">All Blocks</option></select></div>
+<div><label class="block text-xs font-semibold mb-1">Room</label><select id="coh-room" onchange="renderCheckOutHistory()" class="px-3 py-2 border rounded text-sm"><option value="">All Rooms</option></select></div>
+<button onclick="clearCohFilters()" class="px-3 py-2 bg-gray-200 text-gray-700 rounded text-sm hover:bg-gray-300">✖ Clear Filters</button>
+<button onclick="downloadCheckOutHistoryXlsx()" class="px-4 py-2 bg-green-600 text-white rounded text-sm hover:bg-green-700">⬇ Excel (.xlsx)</button>
+</div>
+<div class="overflow-x-auto bg-white border rounded">
+<table class="w-full text-sm text-left">
+<thead class="bg-gray-50 text-gray-600 uppercase text-xs"><tr><th class="p-2">Room</th><th class="p-2">Block</th><th class="p-2">Cabin</th><th class="p-2">Employee</th><th class="p-2">Code</th><th class="p-2">Department</th><th class="p-2">Check-In</th><th class="p-2">Check-Out</th><th class="p-2">Reason</th></tr></thead>
+<tbody id="coh-body"><tr><td colspan="9" class="p-4 text-center text-gray-500 italic">Open this tab to load the check-out records.</td></tr></tbody>
 </table>
 </div>
 </div>
@@ -1318,18 +1349,50 @@ Linked login UID: <code id="edit-uid-info" class="text-gray-800"></code><br>
 <div class="p-6">
 <div id="room-detail-content"></div>
 <div class="mt-5 pt-4 border-t flex justify-between">
-<button id="delete-room-btn" onclick="deleteCurrentRoom()" class="px-4 py-2 bg-red-500 text-white rounded text-sm hover:bg-red-600">🗑 Delete This Room</button>
+<button id="delete-room-btn" onclick="archiveCurrentRoom()" class="px-4 py-2 bg-orange-600 text-white rounded text-sm hover:bg-orange-700" title="The record stays in the database">🗄 Archive This Room</button>
 <span id="guest-room-badge" class="hidden px-3 py-2 bg-teal-100 text-teal-700 rounded text-sm font-semibold">Guest Room</span>
 </div>
 </div>
 </div>
 </div>
 
+<!-- ================= ARCHIVED EMPLOYEES ================= -->
+<div id="archived-emp-modal" class="modal" onclick="if(event.target===this)closeArchivedEmployees()">
+<div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+<div class="p-6 border-b flex justify-between items-center sticky top-0 bg-white">
+<h3 class="text-xl font-bold">🗄 Archived Employees</h3>
+<button onclick="closeArchivedEmployees()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+</div>
+<div class="p-6">
+<p class="text-xs text-gray-500 mb-3">Archived records are still saved in the database. They do not appear in the employee list, counts, room pickers, alerts or reports, and they cannot sign in. Restore brings the record back with the details it had.</p>
+<div class="overflow-x-auto"><table class="w-full text-sm text-left">
+<thead class="bg-gray-50 text-gray-600 uppercase text-xs"><tr><th class="p-2">Name</th><th class="p-2">Code</th><th class="p-2">Department</th><th class="p-2">Room</th><th class="p-2">Archived</th><th class="p-2"></th></tr></thead>
+<tbody id="archived-emp-body"></tbody></table></div>
+</div>
+</div>
+</div>
+<!-- ================= ARCHIVED ROOMS ================= -->
+<div id="archived-room-modal" class="modal" onclick="if(event.target===this)closeArchivedRooms()">
+<div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+<div class="p-6 border-b flex justify-between items-center sticky top-0 bg-white">
+<h3 class="text-xl font-bold">🗄 Archived Rooms</h3>
+<button onclick="closeArchivedRooms()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+</div>
+<div class="p-6">
+<p class="text-xs text-gray-500 mb-3">Archived rooms are still saved in the database. They do not appear in the layout, counts, room pickers or reports, so they cannot be allocated. Restore brings the room back with its occupants and inventory.</p>
+<div class="overflow-x-auto"><table class="w-full text-sm text-left">
+<thead class="bg-gray-50 text-gray-600 uppercase text-xs"><tr><th class="p-2">Room</th><th class="p-2">Block</th><th class="p-2">Cabin</th><th class="p-2">Type</th><th class="p-2">Beds</th><th class="p-2">Occupants</th><th class="p-2">Archived</th><th class="p-2"></th></tr></thead>
+<tbody id="archived-room-body"></tbody></table></div>
+</div>
+</div>
+</div>
 <script>
 // ===== GLOBAL STATE =====
 const NL = String.fromCharCode(10);   // newline char, copy-proof
 let roomsData = [];
 let employeesData = [];
+let archivedRoomsData = [];
+let archivedEmployeesData = [];
 let guestsData = [];
 let checkinsData = [];
 let checkoutsData = [];
@@ -1945,7 +2008,7 @@ function isAdminSession() { return !!currentUser && currentUser.role === 'admin'
 
 // ===== INIT =====
 window.addEventListener('DOMContentLoaded', () => {
-console.log('%cHOST APP BUILD v2026-12-31.6', 'background:#2563eb;color:#fff;padding:2px 8px;border-radius:4px;font-weight:bold');
+console.log('%cHOST APP BUILD v2027-01-01.3', 'background:#2563eb;color:#fff;padding:2px 8px;border-radius:4px;font-weight:bold');
 fillCountrySelect(document.getElementById('checkin-country'), '');
 const checkFirebase = setInterval(() => {
 if (window.fb && window.fb.onAuthStateChanged) {
@@ -2086,6 +2149,7 @@ You will be able to login once an admin approves your profile and assigns a room
 await logout();
 return;
 }
+if (empData.archived) { alert('This profile has been archived by the admin. Contact the admin if it should be restored.'); await logout(); return; }
 if (!empData.loginEnabled) { alert('Your login is disabled. Contact admin.'); await logout(); return; }
 currentUser = { role: 'employee', uid: user.uid, ...empData, id: empDoc.id };
 document.getElementById('login-screen').classList.add('hidden');
@@ -2150,7 +2214,7 @@ if (!query || query.length < 2) { resDiv.innerHTML = ''; return; }
 try {
 const q = window.fb.query(window.fb.collection(window.fb.db, 'employees'), window.fb.where('registered', '==', false));
 const snapshot = await window.fb.getDocs(q);
-const matches = snapshot.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => (e.name||'').toLowerCase().includes(query.toLowerCase()));
+const matches = snapshot.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => !e.archived && (e.name||'').toLowerCase().includes(query.toLowerCase()));
 if (matches.length === 0) { resDiv.innerHTML = '<p class="text-red-600">❌ No matching unregistered employee found. Contact admin.</p>'; return; }
 resDiv.innerHTML = '<p class="text-gray-600 mb-2">Select your name:</p>' + matches.map(e => `
 <button onclick="selectRegEmployee('${e.id}')" class="w-full text-left p-2 mb-1 bg-gray-50 hover:bg-blue-50 border rounded">
@@ -2164,6 +2228,7 @@ try {
 const docSnap = await window.fb.getDoc(window.fb.doc(window.fb.db, 'employees', id));
 if (!docSnap.exists()) return;
 const emp = docSnap.data();
+if (emp.archived) { alert('This profile has been archived by the admin. Please contact the admin.'); return; }
 regSearchEmpId = id;
 document.getElementById('reg-found-name').textContent = emp.name;
 document.getElementById('reg-found-dept').textContent = emp.dept;
@@ -2180,6 +2245,7 @@ const pass2 = document.getElementById('reg-password2').value;
 const code = normalizeActivationCode(document.getElementById('reg-code').value);
 const btn = document.getElementById('reg-submit-btn');
 if (!regSearchEmpId) { alert('Please search and select your name first'); return; }
+try { const archChk = await window.fb.getDoc(window.fb.doc(window.fb.db, 'employees', regSearchEmpId)); if (archChk.exists() && archChk.data().archived) { alert('This profile has been archived by the admin. Please contact the admin.'); return; } } catch (e) {}
 if (!code) { alert('Please enter the activation code given by admin'); return; }
 if (!email || !pass) { alert('Please fill email and password'); return; }
 if (pass.length < 6) { alert('Password must be 6+ characters'); return; }
@@ -4092,7 +4158,7 @@ function cunShowAll() { cunHidden = []; cunSave(); cunApply(); cunRenderList(); 
 function cunInit() { cunLoad(); cunApply(); }
 // ===== ADMIN NAV =====
 function showAdminSection(section) {
-['upload','layout','inventory','employees','forms','modguest','alerts','reports','backup','branding'].forEach(s => {
+['upload','layout','inventory','employees','forms','modguest','alerts','checkouthistory','reports','backup','branding'].forEach(s => {
 document.getElementById('admin-' + s).classList.add('hidden');
 document.getElementById('tab-' + s).classList.remove('tab-active');
 document.getElementById('tab-' + s).classList.add('text-gray-500');
@@ -4110,6 +4176,7 @@ if (section === 'layout') refreshSectionUI();
 if (section === 'branding') loadBrandingIntoForm();
 if (section === 'modguest') renderGuestControls();
 if (section === 'alerts') { loadAlertDismissals().then(renderAlerts); }
+if (section === 'checkouthistory') loadCheckOutHistory();
 if (section === 'reports') populateReportFilters();
 if (section === 'forms') { populateFormsFilters(); loadCheckIns(); }
 }
@@ -4770,20 +4837,137 @@ await window.fb.updateDoc(window.fb.doc(window.fb.db, 'employees', empId), { app
 alert(`✓ ${emp.name} approved. They can now login.`);
 } catch (e) { alert('Error: ' + e.message); }
 }
-async function deleteEmployee(empId) {
+// ===== ARCHIVE (employees + rooms: the record stays in the database) =====
+function archiveStamp() { return new Date().toISOString(); }
+function archiveActor() { return (currentUser && currentUser.email) ? currentUser.email : 'admin'; }
+function fmtArchiveTime(iso) {
+if (!iso) return '-';
+const d = new Date(iso);
+if (isNaN(d.getTime())) return String(iso);
+return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function renderArchiveBadges() {
+const eb = document.getElementById('archived-emp-btn');
+if (eb) eb.textContent = '🗄 Archived (' + archivedEmployeesData.length + ')';
+const rb = document.getElementById('archived-room-btn');
+if (rb) rb.textContent = '🗄 Archived Rooms (' + archivedRoomsData.length + ')';
+}
+async function archiveEmployee(empId) {
 if (!isAdminSession()) return;
 const emp = employeesData.find(e => e.id === empId);
 if (!emp) return;
-if (!confirm(`Delete employee "${emp.name || emp.code || empId}" permanently?
-This also frees their bed. Cannot be undone.`)) return;
+const label = emp.name || emp.code || empId;
+if (!confirm('Archive "' + label + '"?' + NL + NL + 'The record stays in the database and can be brought back from 🗄 Archived. It disappears from the employee list, counts, room pickers, alerts and reports, the bed is freed, and this person can no longer sign in.')) return;
 try {
 if (emp.room) {
 const room = roomsData.find(r => r.number === emp.room);
 if (room) await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), { occupants: (room.occupants || []).filter(n => n !== emp.name) });
 }
-await window.fb.deleteDoc(window.fb.doc(window.fb.db, 'employees', empId));
-alert('✓ Employee deleted.');
+await window.fb.updateDoc(window.fb.doc(window.fb.db, 'employees', empId), { archived: true, archivedAt: archiveStamp(), archivedBy: archiveActor() });
+alert('✓ ' + label + ' archived. Restore any time from 🗄 Archived in Employees.');
 } catch (e) { alert('Error: ' + e.message); }
+}
+async function restoreEmployee(empId) {
+if (!isAdminSession()) return;
+const emp = archivedEmployeesData.find(e => e.id === empId);
+if (!emp) return;
+const label = emp.name || emp.code || empId;
+if (!confirm('Restore "' + label + '"?' + NL + NL + 'The record comes back into the employee list with the details it had.')) return;
+try {
+const updates = { archived: false, archivedAt: '', archivedBy: '', restoredAt: archiveStamp(), restoredBy: archiveActor() };
+let note = '';
+const room = emp.room ? roomsData.find(r => r.number === emp.room) : null;
+if (emp.room && !room) {
+updates.room = ''; updates.block = '';
+note = ' Their old room ' + emp.room + ' is no longer in use, so they have no room now.';
+} else if (room) {
+const occ = room.occupants || [];
+if (occ.includes(emp.name)) {
+note = ' They are already listed in room ' + room.number + '.';
+} else if (occ.length < (room.capacity || 1)) {
+await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), { occupants: [...occ, emp.name] });
+note = ' Bed in room ' + room.number + ' was free, so they are back in that room.';
+} else {
+updates.room = ''; updates.block = '';
+note = ' Room ' + room.number + ' is full, so they have no room now - assign one from Layout.';
+}
+}
+await window.fb.updateDoc(window.fb.doc(window.fb.db, 'employees', empId), updates);
+archivedEmployeesData = archivedEmployeesData.filter(e => e.id !== empId);
+renderArchivedEmployees(); renderArchiveBadges();
+alert('✓ ' + label + ' restored.' + note);
+} catch (e) { alert('Error: ' + e.message); }
+}
+function openArchivedEmployees() {
+if (!isAdminSession()) return;
+renderArchivedEmployees();
+document.getElementById('archived-emp-modal').classList.add('show');
+}
+function closeArchivedEmployees() { document.getElementById('archived-emp-modal').classList.remove('show'); }
+function renderArchivedEmployees() {
+const tbody = document.getElementById('archived-emp-body');
+if (!tbody) return;
+const list = archivedEmployeesData.slice().sort((a, b) => String(b.archivedAt || '').localeCompare(String(a.archivedAt || '')));
+if (!list.length) { tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500 italic">No archived employees.</td></tr>'; return; }
+tbody.innerHTML = list.map(e => `
+<tr class="border-b hover:bg-gray-50">
+<td class="p-2 font-medium">${escapeHtml(e.name || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(e.code || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(e.dept || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(e.room || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(fmtArchiveTime(e.archivedAt))}<br><span class="text-gray-500">${escapeHtml(e.archivedBy || '-')}</span></td>
+<td class="p-2"><button onclick="restoreEmployee('${e.id}')" class="text-green-700 text-xs font-semibold hover:underline">↩ Restore</button></td>
+</tr>`).join('');
+}
+async function archiveCurrentRoom() {
+if (!isAdminSession()) return;
+if (!currentModalRoom) return;
+const room = roomsData.find(r => r.number === currentModalRoom);
+if (!room) return;
+const occ = room.occupants || [];
+let msg = 'Archive room ' + room.number + '?' + NL + NL + 'The room stays in the database and can be brought back from 🗄 Archived Rooms in Inventory. It disappears from the layout, counts, room pickers and reports, so it can no longer be allocated.';
+if (occ.length) msg += NL + NL + '⚠ This room still shows ' + occ.length + ' occupant(s): ' + occ.join(', ') + '. Their records stay as they are, but the room will not be listed.';
+if (!confirm(msg)) return;
+try {
+await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', room.id || room.number), { archived: true, archivedAt: archiveStamp(), archivedBy: archiveActor() });
+closeModal();
+alert('✓ Room ' + room.number + ' archived. Restore any time from 🗄 Archived Rooms in Inventory.');
+} catch (e) { alert('Error: ' + e.message); }
+}
+async function restoreRoom(roomId) {
+if (!isAdminSession()) return;
+const room = archivedRoomsData.find(r => r.id === roomId);
+if (!room) return;
+if (!confirm('Restore room ' + room.number + '?' + NL + NL + 'It comes back into the layout, counts, room pickers and reports with the occupants and inventory it had.')) return;
+try {
+await window.fb.updateDoc(window.fb.doc(window.fb.db, 'rooms', roomId), { archived: false, archivedAt: '', archivedBy: '', restoredAt: archiveStamp(), restoredBy: archiveActor() });
+archivedRoomsData = archivedRoomsData.filter(r => r.id !== roomId);
+renderArchivedRooms(); renderArchiveBadges();
+alert('✓ Room ' + room.number + ' restored.');
+} catch (e) { alert('Error: ' + e.message); }
+}
+function openArchivedRooms() {
+if (!isAdminSession()) return;
+renderArchivedRooms();
+document.getElementById('archived-room-modal').classList.add('show');
+}
+function closeArchivedRooms() { document.getElementById('archived-room-modal').classList.remove('show'); }
+function renderArchivedRooms() {
+const tbody = document.getElementById('archived-room-body');
+if (!tbody) return;
+const list = archivedRoomsData.slice().sort((a, b) => String(b.archivedAt || '').localeCompare(String(a.archivedAt || '')));
+if (!list.length) { tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-gray-500 italic">No archived rooms.</td></tr>'; return; }
+tbody.innerHTML = list.map(r => `
+<tr class="border-b hover:bg-gray-50">
+<td class="p-2 font-medium">${escapeHtml(r.number || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(r.block || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(r.cabin || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(r.type || '-')}</td>
+<td class="p-2 text-xs">${r.capacity || 0}</td>
+<td class="p-2 text-xs">${(r.occupants || []).length ? escapeHtml((r.occupants || []).join(', ')) : '-'}</td>
+<td class="p-2 text-xs">${escapeHtml(fmtArchiveTime(r.archivedAt))}<br><span class="text-gray-500">${escapeHtml(r.archivedBy || '-')}</span></td>
+<td class="p-2"><button onclick="restoreRoom('${r.id}')" class="text-green-700 text-xs font-semibold hover:underline">↩ Restore</button></td>
+</tr>`).join('');
 }
 // ===== ALLOCATE =====
 function openAllocateModal(roomNumber) {
@@ -4956,7 +5140,7 @@ tbody.innerHTML = list.map(emp => `
 <td class="p-3"><label class="toggle-switch"><input type="checkbox" ${emp.loginEnabled?'checked':''} onchange="toggleLogin('${emp.id}')"><span class="slider"></span></label></td>
 <td class="px-1 py-3"><label class="toggle-switch" title="ID copy required"><input type="checkbox" ${emp.idCopyRequired?'checked':''} onchange="toggleIdCopyRequired('${emp.id}')"><span class="slider"></span></label><br><span class="text-xs ${emp.idCopyRequired?'text-green-700 font-semibold':'text-gray-400'}">${emp.idCopyRequired?'Yes':'No'}</span></td>
 <td class="p-3"><div class="flex flex-col gap-1"><button onclick="openEditEmpModal('${emp.id}')" class="text-blue-600 text-xs font-semibold hover:underline">✏️ Edit</button>${emp.approvalStatus==='pending'?`<button onclick="approveEmployee('${emp.id}')" class="text-green-600 text-xs font-semibold hover:underline">✔ Approve</button>`:''}${!emp.registered?`<button onclick="openActivationCode('${emp.id}')" class="text-purple-600 text-xs font-semibold hover:underline">🔑 Code</button>`:''}</div></td>
-<td class="p-3"><button onclick="deleteEmployee('${emp.id}')" class="text-red-600 text-xs font-semibold hover:underline">🗑 Delete</button></td>
+<td class="p-3"><button onclick="archiveEmployee('${emp.id}')" class="text-orange-700 text-xs font-semibold hover:underline" title="The record stays in the database">🗄 Archive</button></td>
 </tr>`).join('');
 }
 // ===== LAYOUT FILTERS =====
@@ -5085,16 +5269,153 @@ const whenOut = room.checkoutListUpdatedAt ? ` <span class="text-xs font-normal 
 html += `<h4 class="font-semibold mt-4 mb-2">Check-In Checklist${whenIn}</h4>${listUl(roomInItems)}
 <h4 class="font-semibold mt-4 mb-2">Check-Out Checklist${whenOut}</h4>${listUl(roomOutItems)}
 <button onclick="openRoomChecklistEditorFromRoom('${room.number}')" class="mt-3 px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">✏️ Edit Checklists</button>`;
+html += `<h4 class="font-semibold mt-5 mb-2">Previous Residents (Room History)</h4>
+<div class="overflow-x-auto"><table class="w-full text-sm text-left border rounded">
+<thead class="bg-gray-50 text-gray-600 uppercase text-xs"><tr><th class="p-2">Resident</th><th class="p-2">Check-In</th><th class="p-2">Check-Out</th><th class="p-2">Reason</th></tr></thead>
+<tbody id="room-history-body"><tr><td colspan="4" class="p-3 text-center text-gray-500 italic">Loading…</td></tr></tbody></table></div>`;
 document.getElementById('room-detail-content').innerHTML = html;
 document.getElementById('room-modal').classList.add('show');
+renderRoomHistory(room.number);
 }
 function closeModal() { document.getElementById('room-modal').classList.remove('show'); currentModalRoom = null; }
-async function deleteCurrentRoom() {
-if (!isAdminSession()) return;
-if (!currentModalRoom) return;
-if (!confirm(`Delete room ${currentModalRoom} and all its data?`)) return;
-try { await window.fb.deleteDoc(window.fb.doc(window.fb.db, 'rooms', currentModalRoom)); closeModal(); alert('✓ Room deleted.'); }
-catch (e) { alert('Error: ' + e.message); }
+// ===== ROOM HISTORY (previous residents, read from the check-out records) =====
+function fmtStayDate(v) {
+if (!v) return '-';
+const s = String(v);
+if (/^\d{4}-\d{2}-\d{2}/.test(s)) { const d = new Date(s); if (!isNaN(d.getTime())) return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
+return s;
+}
+function roomHistoryMatches(c, roomNumber) {
+const target = String(roomNumber || '').trim().toUpperCase();
+const cands = [c.roomNo, c.room, c.roomNumber].filter(Boolean).map(v => String(v).trim().toUpperCase());
+return cands.indexOf(target) !== -1;
+}
+async function renderRoomHistory(roomNumber) {
+const box = document.getElementById('room-history-body');
+if (!box) return;
+let list = [];
+try {
+const snap = await window.fb.getDocs(window.fb.collection(window.fb.db, 'checkouts'));
+const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+checkoutsData = all;
+list = all.filter(c => roomHistoryMatches(c, roomNumber));
+} catch (e) {
+list = (checkoutsData || []).filter(c => roomHistoryMatches(c, roomNumber));
+}
+const tbody = document.getElementById('room-history-body');
+if (!tbody) return;
+if (!list.length) { tbody.innerHTML = '<tr><td colspan="4" class="p-3 text-center text-gray-500 italic">No previous residents recorded for this room yet.</td></tr>'; return; }
+list.sort((a, b) => String(b.date || b.timestamp || '').localeCompare(String(a.date || a.timestamp || '')));
+tbody.innerHTML = list.map(c => `<tr class="border-t">
+<td class="p-2 font-medium">${escapeHtml(c.employeeName || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(fmtStayDate(c.checkinDate))}</td>
+<td class="p-2 text-xs">${escapeHtml(fmtStayDate(c.date))}</td>
+<td class="p-2 text-xs">${escapeHtml(c.reason || '-')}</td>
+</tr>`).join('');
+}
+// ===== CHECK-OUT HISTORY (admin tab, one line per check-out) =====
+let cohRows = [];
+function cohEmpInfo(c) {
+const id = c.employeeId || '';
+const byId = id ? (employeesData.find(e => e.id === id) || archivedEmployeesData.find(e => e.id === id)) : null;
+const emp = byId || employeesData.find(e => e.name === c.employeeName) || archivedEmployeesData.find(e => e.name === c.employeeName) || null;
+return { code: (emp && emp.code) || '', dept: (emp && emp.dept) || '' };
+}
+async function loadCheckOutHistory() {
+const tbody = document.getElementById('coh-body');
+if (!tbody) return;
+tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-gray-500 italic">Loading…</td></tr>';
+try {
+const snap = await window.fb.getDocs(window.fb.collection(window.fb.db, 'checkouts'));
+checkoutsData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+} catch (e) { console.warn('checkout history load:', e.message); }
+cohRows = (checkoutsData || []).slice().sort((a, b) => String((b.date || '') + ' ' + (b.timestamp || '')).localeCompare(String((a.date || '') + ' ' + (a.timestamp || ''))));
+populateCohFilters();
+renderCheckOutHistory();
+}
+function populateCohFilters() {
+const bSel = document.getElementById('coh-block');
+const rSel = document.getElementById('coh-room');
+if (bSel) {
+const cur = bSel.value;
+const blocks = [...new Set(cohRows.map(c => c.blockNo || c.block || '').filter(Boolean))].sort(natCompare);
+bSel.innerHTML = '<option value="">All Blocks</option>' + blocks.map(b => `<option value="${b}">${b}</option>`).join('');
+if (cur && blocks.indexOf(cur) !== -1) bSel.value = cur;
+}
+if (rSel) {
+const cur = rSel.value;
+const blk = bSel ? bSel.value : '';
+const rooms = [...new Set(cohRows.filter(c => !blk || (c.blockNo || c.block || '') === blk).map(c => c.roomNo || c.room || '').filter(Boolean))].sort(natCompare);
+rSel.innerHTML = '<option value="">All Rooms</option>' + rooms.map(r => `<option value="${r}">${r}</option>`).join('');
+if (cur && rooms.indexOf(cur) !== -1) rSel.value = cur;
+}
+}
+function onCohBlockChange() {
+const rSel = document.getElementById('coh-room');
+if (rSel) rSel.value = '';
+populateCohFilters();
+renderCheckOutHistory();
+}
+function clearCohFilters() {
+const s = document.getElementById('coh-search'); if (s) s.value = '';
+const b = document.getElementById('coh-block'); if (b) b.value = '';
+const r = document.getElementById('coh-room'); if (r) r.value = '';
+renderCheckOutHistory();
+}
+function cohFiltered() {
+const q = ((document.getElementById('coh-search') || {}).value || '').trim().toLowerCase();
+const b = (document.getElementById('coh-block') || {}).value || '';
+const r = (document.getElementById('coh-room') || {}).value || '';
+return cohRows.filter(c => {
+const block = c.blockNo || c.block || '';
+const room = c.roomNo || c.room || '';
+if (b && block !== b) return false;
+if (r && room !== r) return false;
+if (q) {
+const info = cohEmpInfo(c);
+const hay = [c.employeeName, info.code, room].map(x => String(x || '').toLowerCase()).join(' ');
+if (hay.indexOf(q) === -1) return false;
+}
+return true;
+});
+}
+function renderCheckOutHistory() {
+const tbody = document.getElementById('coh-body');
+if (!tbody) return;
+const list = cohFiltered();
+const cnt = document.getElementById('coh-count');
+if (cnt) cnt.textContent = list.length + ' check-out' + (list.length === 1 ? '' : 's') + ' shown' + (list.length !== cohRows.length ? ' of ' + cohRows.length : '');
+if (!list.length) {
+tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-gray-500 italic">' + (cohRows.length ? 'No check-outs match the filters.' : 'No check-outs recorded yet.') + '</td></tr>';
+return;
+}
+tbody.innerHTML = list.map(c => {
+const info = cohEmpInfo(c);
+return `<tr class="border-b hover:bg-gray-50">
+<td class="p-2 font-medium">${escapeHtml(c.roomNo || c.room || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(c.blockNo || c.block || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(c.cabinNo || c.cabin || '-')}</td>
+<td class="p-2">${escapeHtml(c.employeeName || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(info.code || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(info.dept || '-')}</td>
+<td class="p-2 text-xs">${escapeHtml(fmtStayDate(c.checkinDate))}</td>
+<td class="p-2 text-xs">${escapeHtml(fmtStayDate(c.date))}</td>
+<td class="p-2 text-xs">${escapeHtml(c.reason || '-')}</td>
+</tr>`;
+}).join('');
+}
+function downloadCheckOutHistoryXlsx() {
+const list = cohFiltered();
+if (!list.length) { alert('Nothing to download with the current filters.'); return; }
+const rows = list.map(c => {
+const info = cohEmpInfo(c);
+return {
+Room: c.roomNo || c.room || '', Block: c.blockNo || c.block || '', Cabin: c.cabinNo || c.cabin || '',
+Employee: c.employeeName || '', Code: info.code || '', Department: info.dept || '',
+'Check-In': c.checkinDate || '', 'Check-Out': c.date || '', Reason: c.reason || ''
+};
+});
+exportRowsXlsx(`checkout-history-${new Date().toISOString().slice(0,10)}.xlsx`, rows, 'Check-Out History');
 }
 // ===== STATS / PREVIEW =====
 function updateStats() {
@@ -5116,9 +5437,11 @@ document.getElementById('preview-emps').innerHTML = employeesData.length ? emplo
 // ===== REALTIME LISTENERS =====
 function startRealtimeListeners() {
 window.fb.onSnapshot(window.fb.collection(window.fb.db, 'rooms'), (snapshot) => {
-roomsData = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+const allRooms = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+roomsData = allRooms.filter(r => !r.archived);
+archivedRoomsData = allRooms.filter(r => !!r.archived);
 if (currentUser?.role === 'admin') {
-renderBlockTabs(); renderBlockSummary(); renderRooms(); renderUploadPreview(); updateStats(); populateInventoryDropdowns(); renderGuestControls(); refreshSectionUI();
+renderBlockTabs(); renderBlockSummary(); renderRooms(); renderUploadPreview(); updateStats(); populateInventoryDropdowns(); renderGuestControls(); refreshSectionUI(); renderArchiveBadges();
 if (!document.getElementById('admin-alerts').classList.contains('hidden')) renderAlerts();
 if (!document.getElementById('admin-forms').classList.contains('hidden')) { populateFormsFilters(); renderFormsTable(); }
 if (!document.getElementById('admin-inventory').classList.contains('hidden') && invTab === 'records') renderRecTable();
@@ -5131,8 +5454,10 @@ if (!document.getElementById('emp-checkout').classList.contains('hidden')) rende
 }, (err) => console.warn('rooms listener:', err.message));
 if (currentUser?.role === 'admin') {
 window.fb.onSnapshot(window.fb.collection(window.fb.db, 'employees'), (snapshot) => {
-employeesData = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-renderEmpTable(); renderUploadPreview(); updateStats();
+const allEmps = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+employeesData = allEmps.filter(e => !e.archived);
+archivedEmployeesData = allEmps.filter(e => !!e.archived);
+renderEmpTable(); renderUploadPreview(); updateStats(); renderArchiveBadges();
 if (!document.getElementById('admin-inventory').classList.contains('hidden') && invTab === 'custom') renderCustomInvView();
 if (!document.getElementById('admin-alerts').classList.contains('hidden')) renderAlerts();
 if (!document.getElementById('admin-forms').classList.contains('hidden')) renderFormsTable();
